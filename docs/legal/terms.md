@@ -10,7 +10,9 @@ Bagaj saves and serves skills through MCP so that your own AI agent can use them
 
 ## Personal use is free, business use needs an agreement
 
-Bagaj is free for personal use. Personal use means you use Bagaj for yourself, for your own writing, outside any job, company or paid client work.
+Bagaj is free for personal use, within the limits shown on the pricing page. We may change these limits or add a paid plan, and we will show any change on that page.
+
+Personal use means you use Bagaj for yourself, for your own writing, outside any job, company or paid client work.
 
 Business use means you use Bagaj in the course of a job, a company, a freelance activity or for a client, or you let others use it on your behalf. Business use needs a separate agreement with HaveSomeCode. Write to z@havesomecode.io and we will agree terms together.
 
