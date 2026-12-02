@@ -33,11 +33,11 @@ Decision 13 was recorded on 2 December while this research ran. A paid consumer 
 | # | Gap | Fix | Owner | Detail |
 |---|---|---|---|---|
 | P1 | No consumer mediator. Every professional must give consumers access to one and publish its contact details. | Zacaria joins a consumer mediation body; copywriter adds its name and address to the terms. | Zacaria, copywriter | §5.3 |
-| P2 | Pre-contract information is incomplete: postal address and phone of the seller, mediator, withdrawal form. | Covered by L1 and P1, plus the model withdrawal form in the terms. | copywriter | §5.3 |
-| P3 | Three terms clauses are at risk in a consumer contract: liability exclusion, silent acceptance of changes, free change of limits. | Rewrite them as proposed in §5.2. | copywriter | §5.2 |
-| P4 | The offer and terms exist only in English. French law requires French for the offer and terms of a service sold in France. | Publish French versions of the pricing section, terms and privacy policy. | copywriter | §5.4 |
+| P2 | **Written 2 Dec 2026:** model withdrawal form, seller address and phone are in the terms. The mediator is the `[MEDIATOR]` placeholder (P1). Was: pre-contract information incomplete. | Covered by L1 and P1, plus the model withdrawal form in the terms. | copywriter | §5.3 |
+| P3 | **Rewritten 2 Dec 2026** (30 days' email notice for changes; liability clause no longer excludes our liability). Was: three terms clauses are at risk in a consumer contract: liability exclusion, silent acceptance of changes, free change of limits. | Rewrite them as proposed in §5.2. | copywriter | §5.2 |
+| P4 | **Written 2 Dec 2026** in `docs/legal/fr/` and `docs/landing/pricing-fr.md`; the builder wires the pricing text. Was: the offer and terms exist only in English. French law requires French for the offer and terms of a service sold in France. | Publish French versions of the pricing section, terms and privacy policy. | copywriter | §5.4 |
 | P5 | ChatGPT forbids plugins from showing subscription plans or promoting upgrades. | The limit message returned through MCP may say a limit is reached. It must not advertise Plus or link to checkout. | builder | §8.2 |
-| P6 | The payment provider becomes a new recipient of personal data. | Add it to the privacy policy and to Annex A when it is chosen. | copywriter | §2.4 |
+| P6 | **Written 2 Dec 2026:** Stripe is in the privacy policy and Annex A. Was: the payment provider becomes a new recipient of personal data. | Add it to the privacy policy and to Annex A when it is chosen. | copywriter | §2.4 |
 
 ### Before business clients
 
@@ -121,7 +121,7 @@ Special categories (Art. 9: health, political opinions, religion and others): Ba
 | AI provider the user connects (Anthropic, OpenAI, Google) | Receives the skills the user's agent loads, at the user's request | Yes |
 | Google sign-in | Identity provider. Google sends name, email and profile picture, and learns that the user signs in to Bagaj | **No (L3)** |
 | "Sign in with ChatGPT" (access requested from OpenAI on 2 Dec) | Same as Google once live | Add when it ships |
-| Payment provider for Plus | Not chosen yet | Add when it ships (P6) |
+| Stripe Payments Europe, Limited (Ireland) | Payment provider for Plus. Receives the user's email; collects card and billing data on its own page | Yes (written 2 Dec 2026, P6; goes live with the payment) |
 
 **Verified in code.** `worker/index.ts` enables Google with account linking; `https://bagaj.io/api/auth-providers` returns `{"google":true}`; the `user` table has an `image` column and the `account` table has `accessToken`, `refreshToken` and `idToken` columns.
 
@@ -424,7 +424,9 @@ Controller: [legal name and address, see L1], trading as HaveSomeCode. Contact: 
 
 Usage measurement (since 2 December 2026, §4.1): purpose, know whether Bagaj is used and what to improve; legal basis, legitimate interest; data, visit counts and pseudonymous product events; recipient, Cloudflare (processor); retention, 3 months for events.
 
-Update this table when a payment provider, an email sender or "Sign in with ChatGPT" is added.
+**4. Plus subscription (added 2 December 2026, goes live with the payment).** Purpose: take the monthly payment, apply cancellation and withdrawal. Legal basis: contract (Art. 6(1)(b)); accounting duties of the payment provider. People: users who subscribe. Data: email sent to Stripe; Stripe customer and subscription identifiers, subscription status, start date and end of paid period stored by Bagaj; card and billing data held by Stripe only. Recipient: Stripe Payments Europe, Limited (Ireland), which also acts for its own purposes (fraud, accounting) under its privacy policy. Transfers outside the EU: Stripe, LLC (US), certified under the Data Privacy Framework per stripe.com/legal/data-privacy-framework (read 2 December 2026; not yet looked up on dataprivacyframework.gov); standard contractual clauses in Stripe's data transfers addendum. Retention: identifiers until account deletion; payment records at Stripe for the legal period. Security: card data never reaches Bagaj; HTTPS; hosted Stripe payment page.
+
+Update this table when an email sender or "Sign in with ChatGPT" is added.
 
 ## Annex B. Draft breach procedure
 

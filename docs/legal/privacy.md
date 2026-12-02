@@ -12,6 +12,7 @@ Bagaj is published by HaveSomeCode. It stores the skills your AI agent uses, suc
 - **Your settings**, for example whether skill updates apply automatically and whether verbatim excerpts are allowed.
 - **Sign-in sessions.** For each session we record the IP address and the browser user agent it was opened from. We use them to keep you signed in and to protect your account.
 - **Connected AI apps.** For each app you connect to Bagaj (Claude, ChatGPT or another), we keep the app name, the date it was connected and the date it was last used. We also keep the access tokens that let the app reach your skills, stored in hashed form.
+- **Your Plus subscription.** If you subscribe, we keep your Stripe customer and subscription identifiers, the status of the subscription, the date it started and the date your paid period ends. You enter your card details on Stripe's payment page, and they never reach us.
 - **Request logs.** Cloudflare, which hosts Bagaj, logs the requests made to the service (see "Who receives your data").
 
 Bagaj sets one kind of cookie: the one that keeps you signed in. The service needs it to work, so there is no cookie banner. Bagaj has no advertising.
@@ -35,7 +36,7 @@ Everything travels over HTTPS and is encrypted at rest. Bagaj is not zero-knowle
 
 ## Legal basis
 
-- **To run your account and your skills** (account details, Google sign-in details, skills, settings, connected apps). This is needed to provide the service you signed up for. The legal basis is the contract between you and us.
+- **To run your account and your skills** (account details, Google sign-in details, skills, settings, connected apps, Plus subscription). This is needed to provide the service you signed up for. The legal basis is the contract between you and us.
 - **To keep the service secure** (the IP address and user agent of your sessions, and request logs). We have a legitimate interest in protecting accounts and finding faults. You can object to this (see "Your rights").
 - **To measure use** (visit counts and the usage events above). We have a legitimate interest in knowing whether Bagaj is useful and what to improve. You can object to this (see "Your rights").
 
@@ -47,13 +48,14 @@ When your agent loads a skill, the skill is sent to the AI provider you connecte
 
 - **Cloudflare** hosts Bagaj and processes the requests made to it, including the request logs it keeps, the visit counts and the usage events.
 - **Google**, if you use "Continue with Google". Google tells us your name, email address and profile picture, and learns that you sign in to Bagaj. Google's privacy policy applies to what it does with that.
+- **Stripe Payments Europe, Limited** (Ireland), if you subscribe to Plus. We send it your email address. It collects your card details and billing information, processes the payment and tells us whether it went through. For the payment data it keeps for its own purposes, such as fraud prevention and accounting, Stripe's own privacy policy applies (stripe.com/privacy).
 - **The AI provider you connect** receives the skills your agent loads.
 
 Nobody else receives it.
 
 ## Outside the European Union
 
-Cloudflare, Inc. and Google LLC are American companies. Both are on the EU-U.S. Data Privacy Framework list (checked on 2 December 2026 at dataprivacyframework.gov), which the European Commission recognises as giving data an adequate level of protection.
+Cloudflare, Inc., Google LLC and Stripe, LLC (the American parent company of Stripe) are American companies. They are on the EU-U.S. Data Privacy Framework list (Cloudflare and Google checked on 2 December 2026 at dataprivacyframework.gov; Stripe's certification read the same day on stripe.com/legal/data-privacy-framework), which the European Commission recognises as giving data an adequate level of protection.
 
 The AI providers are also American. When your agent loads a skill, it goes to the provider you chose, at your request, under that provider's own terms.
 
@@ -64,6 +66,7 @@ The AI providers are also American. When your agent loads a skill, it goes to th
 - Connected-app access tokens last 1 hour. Refresh tokens last 60 days. After that the app has to be connected again.
 - Request logs are kept by Cloudflare for at most 7 days.
 - Usage events are kept by Cloudflare for 3 months.
+- Your Plus subscription identifiers are kept with your account. Stripe keeps payment records for the period the law requires.
 - The law may require us to keep some identification data longer (see "Deleting your data").
 
 ## Your rights
