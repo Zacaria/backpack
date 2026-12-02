@@ -68,9 +68,14 @@ pre {
   font-weight: 700;
   letter-spacing: -0.06em;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
 }
-.wordmark span {
-  color: #547c61;
+.wordmark-mark {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
 }
 .eyebrow {
   color: #66806b;
@@ -237,6 +242,16 @@ pre {
 .auth-card .button {
   width: 100%;
   margin-top: 3px;
+}
+.auth-legal {
+  margin: 18px 0 0;
+  color: #6b7369;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.auth-legal a {
+  color: #1f4d3a;
+  text-decoration: underline;
 }
 .auth-divider {
   display: flex;

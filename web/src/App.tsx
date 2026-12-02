@@ -251,6 +251,12 @@ function AuthCard({
           <ArrowRight size={16} />
         </Button>
       </form>
+      {(mode === "up" || google) && (
+        <p className="auth-legal">
+          By creating an account you accept the <a href="/terms">Terms</a>. The{" "}
+          <a href="/privacy">Privacy policy</a> explains how we handle your data.
+        </p>
+      )}
     </Card>
   );
 }
@@ -313,7 +319,8 @@ function Shell({ children }: { children: ReactNode }) {
       <header className="topbar">
         <div className="top-inner">
           <Link className="wordmark" to="/skills">
-            Bagaj<span>.</span>
+            <img className="wordmark-mark" src="/brand/bagaj-mark.svg" alt="" />
+            Bagaj
           </Link>
           <nav aria-label="Main navigation">
             <NavLink to="/skills">Skills</NavLink>
@@ -1141,7 +1148,8 @@ function Authorize() {
     <Page>
       <div className="consent-page">
         <Link className="wordmark" to="/">
-          Bagaj<span>.</span>
+          <img className="wordmark-mark" src="/brand/bagaj-mark.svg" alt="" />
+          Bagaj
         </Link>
         {loading ? (
           <p>Loading…</p>
