@@ -22,7 +22,7 @@ function InlineCode({ text }: { text: string }) {
     </>
   );
 }
-function CopyBlock({ text, inline = false }: { text: string; inline?: boolean }) {
+export function CopyBlock({ text, inline = false }: { text: string; inline?: boolean }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState(false);
   const code = useRef<HTMLElement>(null);

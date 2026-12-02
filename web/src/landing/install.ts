@@ -59,3 +59,19 @@ export const installTools: InstallTool[] = [
     after: "Start `gemini`, run `/mcp auth bagaj` and sign in.",
   },
 ];
+const line = (text: string) => text.replaceAll("`", "");
+export const setupPrompt = [
+  "Set up Bagaj for me. Bagaj is a remote MCP server (https://bagaj.io/mcp, OAuth sign-in) that keeps my writing-voice skills.",
+  "",
+  "If you can run commands on my computer, add it yourself with the command for your tool, then help me sign in:",
+  ...installTools
+    .filter((t) => !t.steps)
+    .map((t) => `- ${t.name}: ${t.copy}${t.after ? ` (then: ${line(t.after)})` : ""}`),
+  "",
+  "If you can't, guide me one step at a time and wait for me after each step:",
+  ...installTools
+    .filter((t) => t.steps)
+    .map((t) => `- ${t.name}: ${t.copy.replaceAll("\n", ", ")}. ${t.steps!.join(" ")}`),
+  "",
+  "Once Bagaj is connected, ask me for 3 texts I wrote and build my voice skill in Bagaj.",
+].join("\n");

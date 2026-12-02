@@ -30,3 +30,8 @@ test("installation sentences and copy blocks match the script", () => {
       assert.equal(url, "https://bagaj.io/mcp");
   }
 });
+test("the setup prompt carries every tool's copy block", async () => {
+  const { setupPrompt } = await import("../web/src/landing/install");
+  for (const tool of installTools)
+    assert.ok(setupPrompt.includes(tool.copy.replaceAll("\n", ", ")), tool.name);
+});

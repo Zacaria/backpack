@@ -39,7 +39,8 @@ import {
 } from "@/lib/api";
 import { Badge, Button, Card, Input, Textarea } from "@/components/ui/primitives";
 import { DiffView } from "@/components/DiffView";
-import { Landing } from "@/Landing";
+import { CopyBlock, Landing } from "@/Landing";
+import { setupPrompt } from "@/landing/install";
 
 type AuthState = {
   user: User | null;
@@ -762,6 +763,15 @@ function Connect() {
         </div>
         <ErrorLine error={error} />
       </Card>
+      <div className="connect-section setup-prompt">
+        <div className="eyebrow">Fastest</div>
+        <h2>Let your AI set it up</h2>
+        <p className="muted">
+          Paste this into Claude Code, Codex or Gemini CLI and it adds Bagaj itself. In Claude or
+          ChatGPT, it walks you through each click.
+        </p>
+        <CopyBlock text={setupPrompt} />
+      </div>
       <div className="connect-section">
         <div className="eyebrow">01 / Claude</div>
         <h2>Connect with Claude</h2>

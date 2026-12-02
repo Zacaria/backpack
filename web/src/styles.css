@@ -1194,3 +1194,7 @@ html {
     animation-iteration-count: 1 !important;
   }
 }
+.setup-prompt pre {
+  max-height: 14rem;
+  overflow: auto;
+}
