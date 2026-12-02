@@ -204,14 +204,14 @@ function Home() {
     <Page>
       <div className="landing">
         <Link to="/" className="wordmark">
-          Backpack<span>.</span>
+          Bagaj<span>.</span>
         </Link>
         <div className="landing-grid">
           <div>
             <div className="eyebrow">A home for your voice</div>
             <h1>Your voice, in every AI you use.</h1>
             <p className="lead">
-              Backpack keeps your writing style as a skill and hands it to Claude, ChatGPT or Gemini
+              Bagaj keeps your writing style as a skill and hands it to Claude, ChatGPT or Gemini
               whenever they write for you.
             </p>
             <div className="landing-rule" />
@@ -248,7 +248,7 @@ function Shell({ children }: { children: ReactNode }) {
       <header className="topbar">
         <div className="top-inner">
           <Link className="wordmark" to="/skills">
-            Backpack<span>.</span>
+            Bagaj<span>.</span>
           </Link>
           <nav aria-label="Main navigation">
             <NavLink to="/skills">Skills</NavLink>
@@ -309,7 +309,7 @@ function Skills() {
           <div className="empty-mark">✳</div>
           <h2>No skills yet.</h2>
           <p>
-            Connect Backpack to your AI, then send it 3 texts you wrote and ask it to build your
+            Connect Bagaj to your AI, then send it 3 texts you wrote and ask it to build your
             voice.
           </p>
           <Link className="button button-primary" to="/connect">
@@ -686,8 +686,8 @@ function Connect() {
       <div className="section-heading">
         <div>
           <div className="eyebrow">Take your voice with you</div>
-          <h1>Connect Backpack to your AI</h1>
-          <p className="muted">Add Backpack once, then use your skills in your conversations.</p>
+          <h1>Connect Bagaj to your AI</h1>
+          <p className="muted">Add Bagaj once, then use your skills in your conversations.</p>
         </div>
       </div>
       <Card className="connect-card">
@@ -717,11 +717,11 @@ function Connect() {
         <ol className="steps">
           <li>Open claude.ai → Settings → Connectors.</li>
           <li>Click “Add custom connector”.</li>
-          <li>Name it Backpack and paste the URL.</li>
-          <li>Click “Connect”, sign in to Backpack and approve.</li>
+          <li>Name it Bagaj and paste the URL.</li>
+          <li>Click “Connect”, sign in to Bagaj and approve.</li>
           <li>
-            In a new chat, check Backpack is on in the tools menu, then send:{" "}
-            <blockquote>Here are 3 texts I wrote. Build my voice skill in Backpack.</blockquote>
+            In a new chat, check Bagaj is on in the tools menu, then send:{" "}
+            <blockquote>Here are 3 texts I wrote. Build my voice skill in Bagaj.</blockquote>
             Follow with your texts.
           </li>
         </ol>
@@ -735,7 +735,7 @@ function Connect() {
         <div>
           <div className="eyebrow">03 / Gemini CLI</div>
           <h2>Gemini CLI</h2>
-          <code>gemini mcp add --transport http backpack {url}</code>
+          <code>gemini mcp add --transport http bagaj {url}</code>
         </div>
       </div>
     </>
@@ -776,7 +776,7 @@ function SettingsPage() {
         <div>
           <div className="eyebrow">Your preferences</div>
           <h1>Settings</h1>
-          <p className="muted">Choose how Backpack works for you.</p>
+          <p className="muted">Choose how Bagaj works for you.</p>
         </div>
         {saved && (
           <span className="saved">
@@ -900,7 +900,7 @@ function Authorize() {
     <Page>
       <div className="consent-page">
         <Link className="wordmark" to="/">
-          Backpack<span>.</span>
+          Bagaj<span>.</span>
         </Link>
         {loading ? (
           <p>Loading…</p>
@@ -909,7 +909,7 @@ function Authorize() {
             <div className="consent-intro">
               <div className="eyebrow">Connect your AI</div>
               <h1>Sign in to continue.</h1>
-              <p className="muted">Use your Backpack account to connect.</p>
+              <p className="muted">Use your Bagaj account to connect.</p>
             </div>
             <ErrorLine error={authError} />
             <AuthCard onSuccess={() => void refresh()} />
@@ -920,7 +920,7 @@ function Authorize() {
             <ErrorLine error={error} />
             {request && (
               <>
-                <h1>{request.clientName} wants to read and update your Backpack skills.</h1>
+                <h1>{request.clientName} wants to read and update your Bagaj skills.</h1>
                 <p className="muted">Signed in as {user.email}</p>
                 <p className="hint">Return to {request.redirectUri}</p>
                 <div className="consent-actions">

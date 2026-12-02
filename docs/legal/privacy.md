@@ -1,8 +1,8 @@
-# Backpack privacy policy
+# Bagaj privacy policy
 
 Last updated: 2 December 2026
 
-Backpack is published by HaveSomeCode. It stores the skills your AI agent uses, such as a "my voice" skill that describes how you write, and serves them back to your agent through MCP. This page explains what we keep, where it goes, how long we keep it and how to have it removed.
+Bagaj is published by HaveSomeCode. It stores the skills your AI agent uses, such as a "my voice" skill that describes how you write, and serves them back to your agent through MCP. This page explains what we keep, where it goes, how long we keep it and how to have it removed.
 
 ## What we store
 
@@ -10,18 +10,18 @@ Backpack is published by HaveSomeCode. It stores the skills your AI agent uses, 
 - **Your skills.** Each skill is a Markdown file, with its version history.
 - **Your settings**, for example whether skill updates apply automatically and whether verbatim excerpts are allowed.
 - **Sign-in sessions.** For each session we record the IP address and the browser user agent it was opened from. We use them to keep you signed in and to protect your account.
-- **Connected AI apps.** For each app you connect to Backpack (Claude, ChatGPT or another), we keep the app name, the date it was connected and the date it was last used. We also keep the access tokens that let the app reach your skills, stored in hashed form.
-- **Request logs.** Cloudflare, which hosts Backpack, logs the requests made to the service (see "Who receives your data").
+- **Connected AI apps.** For each app you connect to Bagaj (Claude, ChatGPT or another), we keep the app name, the date it was connected and the date it was last used. We also keep the access tokens that let the app reach your skills, stored in hashed form.
+- **Request logs.** Cloudflare, which hosts Bagaj, logs the requests made to the service (see "Who receives your data").
 
-We do not store the texts you paste into your chat or the drafts your agent writes. Those stay in your conversation with your AI provider. A skill only reaches Backpack when your agent saves it.
+We do not store the texts you paste into your chat or the drafts your agent writes. Those stay in your conversation with your AI provider. A skill only reaches Bagaj when your agent saves it.
 
 ## How it is protected
 
-Everything travels over HTTPS and is encrypted at rest. Backpack is not zero-knowledge: our service can read your skills in order to serve them to you. Because a skill can contain details about you, avoid putting in it anything you would not want stored on a hosted service.
+Everything travels over HTTPS and is encrypted at rest. Bagaj is not zero-knowledge: our service can read your skills in order to serve them to you. Because a skill can contain details about you, avoid putting in it anything you would not want stored on a hosted service.
 
 ## What we do with your data
 
-- We use it to run Backpack and nothing else.
+- We use it to run Bagaj and nothing else.
 - We never train models on your data.
 - We do not sell it.
 
@@ -31,7 +31,7 @@ When your agent loads a skill, the skill is sent to the AI provider you connecte
 
 ## Who receives your data
 
-- **Cloudflare** hosts Backpack and processes the requests made to it, including the request logs it keeps under its own policy.
+- **Cloudflare** hosts Bagaj and processes the requests made to it, including the request logs it keeps under its own policy.
 - **The AI provider you connect** receives the skills your agent loads.
 
 Nobody else receives it.
@@ -63,7 +63,7 @@ You can ask us to delete your account at any time. We delete your account email 
 
 ## Who is responsible
 
-Backpack is published by HaveSomeCode, which is responsible for the data described on this page. Contact: z@havesomecode.io.
+Bagaj is published by HaveSomeCode, which is responsible for the data described on this page. Contact: z@havesomecode.io.
 
 ## Changes
 

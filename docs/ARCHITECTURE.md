@@ -1,6 +1,6 @@
-# Backpack stage 1 — architecture
+# Bagaj stage 1 — architecture
 
-Backpack stores the user's skills and serves them to the user's own AI (Claude, ChatGPT, Gemini) through a remote MCP server. The user's AI does the writing; Backpack never calls a model. Product decisions: `../IDEA.md`.
+Bagaj stores the user's skills and serves them to the user's own AI (Claude, ChatGPT, Gemini) through a remote MCP server. The user's AI does the writing; Bagaj never calls a model. Product decisions: `../IDEA.md`.
 
 ## Runtime
 
@@ -16,7 +16,7 @@ One Cloudflare Worker (`worker/index.ts`) with D1 (`DB`) and static assets (`ASS
 | `/privacy`, `/terms`, `/support` | static legal HTML generated from `docs/legal` |
 | everything else | the React SPA |
 
-Preview: `https://backpack.chtatar-zacaria.workers.dev` (`APP_ORIGIN`). Secret: `AUTH_SECRET` (`wrangler secret put AUTH_SECRET`; `.dev.vars` locally).
+Production: `https://bagaj.io` (`APP_ORIGIN`, Workers Custom Domain). `ALT_ORIGINS` lists extra origins served with their own OAuth metadata, so `https://backpack.chtatar-zacaria.workers.dev` keeps working for existing connections. Secret: `AUTH_SECRET` (`wrangler secret put AUTH_SECRET`; `.dev.vars` locally).
 Set the domain verification value with `wrangler secret put OPENAI_APPS_CHALLENGE` or as a var at upload time.
 
 ## Data (D1, `worker/migrations`)
@@ -89,7 +89,7 @@ Each tool returns readable `text` content and `structuredContent`.
 
 The server `instructions` (sent at initialize) live in `worker/instructions.ts`; the text below is the source:
 
-> Backpack holds the user's writing skills in the Agent Skills format (SKILL.md). You do the writing; Backpack stores the skills.
+> Bagaj holds the user's writing skills in the Agent Skills format (SKILL.md). You do the writing; Bagaj stores the skills.
 >
 > **Before writing anything in the user's name** (post, email, message, bio, reply), call `list_skills`, then `get_skill` for `my-voice` and for any channel skill that matches the request (for example `my-voice-linkedin-post`). Follow them. If the user has no `my-voice` skill yet, offer to build one.
 >

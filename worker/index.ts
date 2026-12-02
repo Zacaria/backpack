@@ -8,10 +8,14 @@ export type Env = {
   APP_ORIGIN: string;
   AUTH_SECRET: string;
   OPENAI_APPS_CHALLENGE?: string;
+  /** Comma-separated extra origins served with their own OAuth metadata (e.g. the old workers.dev URL). */
+  ALT_ORIGINS?: string;
 };
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const path = new URL(request.url).pathname;
+    const { pathname: path, origin: here } = new URL(request.url);
+    if (here !== env.APP_ORIGIN && (env.ALT_ORIGINS ?? "").split(",").includes(here))
+      env = { ...env, APP_ORIGIN: here };
     if (path === "/.well-known/openai-apps-challenge") {
       if ((request.method !== "GET" && request.method !== "HEAD") || !env.OPENAI_APPS_CHALLENGE)
         return new Response(null, { status: 404 });

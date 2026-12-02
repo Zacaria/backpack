@@ -21,13 +21,13 @@ const result = (data: Record<string, unknown>, text = JSON.stringify(data, null,
   structuredContent: data,
 });
 export function makeServer(env: Env, userId: string) {
-  const server = new McpServer({ name: "backpack", version: "0.1.0" }, { instructions });
+  const server = new McpServer({ name: "bagaj", version: "0.1.0" }, { instructions });
   server.registerTool(
     "list_skills",
     {
       title: "List skills",
       description:
-        "Lists the skills saved in the user's Backpack (name, description, current version) and their settings. Call it before writing anything in the user's name (posts, emails, messages) and when the user gives feedback on a text you wrote with a skill, to find the base voice skill and any matching channel skill.",
+        "Lists the skills saved in the user's Bagaj (name, description, current version) and their settings. Call it before writing anything in the user's name (posts, emails, messages) and when the user gives feedback on a text you wrote with a skill, to find the base voice skill and any matching channel skill.",
       inputSchema: z.object({}).strict(),
       annotations: readAnnotations,
     },

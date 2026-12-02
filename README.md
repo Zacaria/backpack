@@ -1,9 +1,9 @@
-# Backpack
+# Bagaj
 
-Your writing voice, in every AI you use. Backpack keeps a « my voice » skill (Agent Skills `SKILL.md`) and hands it to Claude, ChatGPT or Gemini through a remote MCP connector. Your AI writes; Backpack stores, versions and serves the skill.
+Your writing voice, in every AI you use. Bagaj keeps a « my voice » skill (Agent Skills `SKILL.md`) and hands it to Claude, ChatGPT or Gemini through a remote MCP connector. Your AI writes; Bagaj stores, versions and serves the skill.
 
-- Preview: https://backpack.chtatar-zacaria.workers.dev
-- Connector URL: https://backpack.chtatar-zacaria.workers.dev/mcp
+- Site: https://bagaj.io
+- Connector URL: https://bagaj.io/mcp (the old https://backpack.chtatar-zacaria.workers.dev/mcp keeps working)
 - Product decisions: [`IDEA.md`](IDEA.md). Architecture and API: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Objective
