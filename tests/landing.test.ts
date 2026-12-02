@@ -1,0 +1,32 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { installTools } from "../web/src/landing/install";
+
+const script = readFileSync(new URL("../docs/landing/script.md", import.meta.url), "utf8");
+test("installation sentences and copy blocks match the script", () => {
+  assert.equal(installTools.length, 5);
+  for (const [index, tool] of installTools.entries()) {
+    const section = script.split(`### 3.${index + 1} `)[1]?.split(/\n### 3\.|\n---/)[0];
+    assert.ok(section, `missing section 3.${index + 1}`);
+    const sentence = section.match(/\*\*Sentence:\*\* (.+)/)?.[1];
+    const copy = section.match(/\*\*Copy block:\*\*\s*```\s*\n([\s\S]*?)\n```/)?.[1];
+    assert.ok(sentence && copy);
+    assert.equal(tool.sentence.replaceAll("`", ""), sentence.replaceAll("`", ""));
+    assert.equal(tool.copy.trim(), copy.trim());
+    const steps = section.match(/\*\*Steps under the button:\*\*\n((?:\d+\. .+\n?)+)/)?.[1];
+    assert.deepEqual(
+      tool.steps ?? [],
+      steps
+        ? steps
+            .trim()
+            .split("\n")
+            .map((line) => line.replace(/^\d+\. /, ""))
+        : [],
+    );
+    const after = section.match(/\*\*Under the button:\*\* (.+)/)?.[1];
+    assert.equal(tool.after, after);
+    for (const url of tool.copy.match(/https?:\/\/[^\s]+/g) ?? [])
+      assert.equal(url, "https://bagaj.io/mcp");
+  }
+});

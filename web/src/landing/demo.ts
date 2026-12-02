@@ -1,0 +1,3 @@
+// Real change saved by Claude Code on bagaj.io (demo account, 2 Dec 2026): my-voice v1 → v2, zero context lines.
+export const heroDiff =
+  '--- my-voice/SKILL.md\tv1\n+++ my-voice/SKILL.md\tv2\n@@ -17 +16,0 @@\n-- Few exclamation marks. Avoid them unless the user clearly wants energy.\n@@ -27 +26 @@\n-- Emails close with a first name only. Team notes close with a short thanks to the group.\n+- Emails close with the first name only, on its own line. No "Best regards", "Best", "Kind regards", "Cheers" or any other formal sign-off. Team notes close with a short thanks to the group.\n@@ -38,0 +38 @@\n+- Never use exclamation marks, in any channel, including good news and announcements.';

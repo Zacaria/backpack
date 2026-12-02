@@ -39,6 +39,7 @@ import {
 } from "@/lib/api";
 import { Badge, Button, Card, Input, Textarea } from "@/components/ui/primitives";
 import { DiffView } from "@/components/DiffView";
+import { Landing } from "@/Landing";
 
 type AuthState = {
   user: User | null;
@@ -92,8 +93,14 @@ function ErrorLine({ error }: { error: string }) {
     </p>
   ) : null;
 }
-function AuthCard({ onSuccess }: { onSuccess: () => void }) {
-  const [mode, setMode] = useState<"up" | "in">("up");
+function AuthCard({
+  onSuccess,
+  defaultMode = "up",
+}: {
+  onSuccess: () => void;
+  defaultMode?: "up" | "in";
+}) {
+  const [mode, setMode] = useState<"up" | "in">(defaultMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -201,30 +208,14 @@ function Home() {
   if (loading) return <div className="loading">Loading…</div>;
   if (user) return <Navigate to={destination} replace />;
   return (
-    <Page>
-      <div className="landing">
-        <Link to="/" className="wordmark">
-          Bagaj<span>.</span>
-        </Link>
-        <div className="landing-grid">
-          <div>
-            <div className="eyebrow">A home for your voice</div>
-            <h1>Your voice, in every AI you use.</h1>
-            <p className="lead">
-              Bagaj keeps your writing style as a skill and hands it to Claude, ChatGPT or Gemini
-              whenever they write for you.
-            </p>
-            <div className="landing-rule" />
-            <p className="quiet">Your words, wherever you work.</p>
-          </div>
-          <div>
-            <ErrorLine error={error} />
-            <AuthCard onSuccess={() => navigate(destination, { replace: true })} />
-          </div>
-        </div>
-        <LegalFooter />
-      </div>
-    </Page>
+    <Landing
+      next={next !== null}
+      error={error}
+      footer={<LegalFooter />}
+      authCard={(mode) => (
+        <AuthCard defaultMode={mode} onSuccess={() => navigate(destination, { replace: true })} />
+      )}
+    />
   );
 }
 function Shell({ children }: { children: ReactNode }) {
@@ -309,8 +300,7 @@ function Skills() {
           <div className="empty-mark">✳</div>
           <h2>No skills yet.</h2>
           <p>
-            Connect Bagaj to your AI, then send it 3 texts you wrote and ask it to build your
-            voice.
+            Connect Bagaj to your AI, then send it 3 texts you wrote and ask it to build your voice.
           </p>
           <Link className="button button-primary" to="/connect">
             Connect your AI <ArrowRight size={16} />
@@ -735,7 +725,7 @@ function Connect() {
         <div>
           <div className="eyebrow">03 / Gemini CLI</div>
           <h2>Gemini CLI</h2>
-          <code>gemini mcp add --transport http bagaj {url}</code>
+          <code>gemini mcp add --scope user --transport http bagaj {url}</code>
         </div>
       </div>
     </>

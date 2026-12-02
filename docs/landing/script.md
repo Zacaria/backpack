@@ -70,12 +70,14 @@ Name: Bagaj
 URL: https://bagaj.io/mcp
 ```
 **Steps under the button:**
-1. claude.ai → Settings → Connectors → Add custom connector.
-2. Paste the name and URL, then click Add.
+1. claude.ai → Customize → Connectors → + Add → Add custom connector.
+2. Paste the name and URL, click Continue, then Add.
 3. Click Connect, sign in to Bagaj and approve.
-4. In a new chat, check Bagaj is on in the tools menu.
+4. In a new chat, open + → Connectors and check Bagaj is on.
 
 **[BUILDER TEST]** Menu names and order on claude.ai today. Note on plans if custom connectors are not on every plan (see Platform facts: custom connectors are available, plan limits unchecked). If a plan limit exists, add one line: `Custom connectors need <plan>.` with the real plan.
+
+_Builder result, 2 Dec 2026: claude.ai shows automated browsers a human check, so the steps follow the Claude help page "Get started with custom connectors using remote MCP" (updated 1 Dec 2026): Customize → Connectors → + Add → Add custom connector, Continue, Add; per chat via + → Connectors. Every plan has custom connectors (Free: one), so no plan line._
 
 ### 3.2 Claude Code
 
@@ -91,12 +93,11 @@ claude mcp add --transport http bagaj https://bagaj.io/mcp
 
 ### 3.3 Codex
 
-**Sentence:** One command adds Bagaj. Then sign in once.
+**Sentence:** One command adds Bagaj and opens the sign-in.
 
 **Copy block:**
 ```
 codex mcp add bagaj --url https://bagaj.io/mcp
-codex mcp login bagaj
 ```
 **[BUILDER TEST]** both commands with the current Codex CLI. If the CLI needs the experimental remote-MCP flag or a `~/.codex/config.toml` entry instead, replace the block with the real one:
 ```
@@ -105,9 +106,11 @@ url = "https://bagaj.io/mcp"
 ```
 Say which of the two worked in the card completion.
 
+_Builder result, 2 Dec 2026 (codex-cli 0.167.0): `codex mcp add` starts the OAuth sign-in by itself, so the second line was dropped; it would ask to sign in twice._
+
 ### 3.4 ChatGPT
 
-**Sentence:** Add Bagaj as an app in ChatGPT on the web. Business, Enterprise and Edu workspaces can save skills; other plans can read them.
+**Sentence:** Add Bagaj as a plugin in ChatGPT on the web. Business, Enterprise and Edu workspaces can save skills; other plans can read them.
 
 **Copy block:**
 ```
@@ -116,14 +119,16 @@ MCP server URL: https://bagaj.io/mcp
 Authentication: OAuth
 ```
 **Steps under the button:**
-1. chatgpt.com → Settings → Apps → Advanced settings → turn on Developer mode.
-2. Create app, paste the name and URL, choose OAuth.
-3. Sign in to Bagaj and approve.
+1. chatgpt.com → Plugins → + → Add custom MCP server.
+2. Paste the name and URL, choose OAuth, tick I understand and want to continue.
+3. Click Create as a plugin, sign in to Bagaj and approve.
 4. Where your plan cannot write, edit your skills on bagaj.io. ChatGPT reads the updated version next time.
 
 **Swap when approved:** once the Bagaj plugin is approved in the ChatGPT directory, replace steps 1 to 3 with `Open the ChatGPT directory, search "Bagaj", click Connect.` and drop the developer-mode lines. Do not publish that wording before approval.
 
 **[BUILDER TEST]** Menu names in ChatGPT today, since they move often. The plan sentence comes from `IDEA.md` platform facts (checked 2 December 2026): Plus is unclear, so it is deliberately not named. Do not add Plus to either group.
+
+_Builder result, 2 Dec 2026: chatgpt.com shows automated browsers a human check. OpenAI's help page "Connecting custom MCP servers in ChatGPT" now adds servers from Plugins → + → Add custom MCP server, with no Developer mode step; steps 1–3 follow it. Not clicked through in a real account._
 
 ### 3.5 Gemini CLI
 
@@ -131,11 +136,13 @@ Authentication: OAuth
 
 **Copy block:**
 ```
-gemini mcp add --transport http bagaj https://bagaj.io/mcp
+gemini mcp add --scope user --transport http bagaj https://bagaj.io/mcp
 ```
 **Under the button:** Start `gemini`, run `/mcp auth bagaj` and sign in.
 
 **[BUILDER TEST]** command exits 0; `gemini mcp list` shows bagaj; `/mcp auth bagaj` completes the OAuth flow. The Gemini app is not listed on purpose: custom MCP there is limited to US personal accounts in English.
+
+_Builder result, 2 Dec 2026 (Gemini CLI 0.72.0): without `--scope user` the command fails in the home folder and in any folder not yet trusted ("Cannot modify settings in an untrusted workspace"); with it, the server lands in `~/.gemini/settings.json` and works from every folder. `/mcp auth bagaj` not run: it needs a Gemini sign-in this VM does not have._
 
 ---
 
