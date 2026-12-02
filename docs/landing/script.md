@@ -55,7 +55,7 @@ When you fix a draft, your AI updates the skill and shows you the diff. Every ve
 Section title: Install in your AI
 Intro line: Pick your tool, copy, paste.
 
-**Behaviour for the builder (Zacaria's request):** a row of tool buttons, each with its logo and name (Claude, Claude Code, Codex, ChatGPT, Gemini CLI). The selected tool shows its sentence and one **Copy** button. Copy puts the code block below on the clipboard; the button reads `Copy`, then `Copied` for two seconds. Steps that happen in a screen (Claude app, ChatGPT) are copyable text too, so every tool has the same gesture.
+**Behaviour for the builder (Zacaria's request):** a row of tool buttons, each with its logo and name (Claude, Claude Code, Codex, ChatGPT, Gemini CLI, GitHub Copilot). The selected tool shows its sentence and one **Copy** button. Copy puts the code block below on the clipboard; the button reads `Copy`, then `Copied` for two seconds. Steps that happen in a screen (Claude app, ChatGPT) are copyable text too, so every tool has the same gesture.
 
 After the install block, one shared line under all of them:
 Then send your AI: `Here are 3 texts I wrote. Build my voice skill in Bagaj.` and paste your texts. **[Copy]**
@@ -143,6 +143,20 @@ gemini mcp add --scope user --transport http bagaj https://bagaj.io/mcp
 **[BUILDER TEST]** command exits 0; `gemini mcp list` shows bagaj; `/mcp auth bagaj` completes the OAuth flow. The Gemini app is not listed on purpose: custom MCP there is limited to US personal accounts in English.
 
 _Builder result, 2 Dec 2026 (Gemini CLI 0.72.0): without `--scope user` the command fails in the home folder and in any folder not yet trusted ("Cannot modify settings in an untrusted workspace"); with it, the server lands in `~/.gemini/settings.json` and works from every folder. `/mcp auth bagaj` not run: it needs a Gemini sign-in this VM does not have._
+
+### 3.6 GitHub Copilot
+
+**Sentence:** One command adds Bagaj to Copilot CLI.
+
+**Copy block:**
+```
+copilot mcp add --transport http bagaj https://bagaj.io/mcp
+```
+**Under the button:** Start `copilot`, run `/mcp auth bagaj` and sign in.
+
+**[BUILDER TEST]** command exits 0; `copilot mcp list` shows bagaj; `/mcp auth bagaj` completes the OAuth flow; Copilot lists the Bagaj tools.
+
+_Builder result, 2 Dec 2026 (Copilot CLI 1.0.119): the command writes `~/.copilot/mcp-config.json`; `/mcp auth bagaj` printed the Bagaj consent URL (« GitHub Copilot CLI wants to read and update your Bagaj skills »), approval returned « Successfully authenticated with bagaj », and a later `copilot -p` listed `get_settings`, `get_skill`, `list_skills`, `save_skill` and read the account's skills. VS Code (`code --add-mcp`) is not listed: it could not be run with a Copilot sign-in on this VM._
 
 ---
 

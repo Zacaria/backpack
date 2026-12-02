@@ -5,7 +5,7 @@ import { installTools } from "../web/src/landing/install";
 
 const script = readFileSync(new URL("../docs/landing/script.md", import.meta.url), "utf8");
 test("installation sentences and copy blocks match the script", () => {
-  assert.equal(installTools.length, 5);
+  assert.equal(installTools.length, 6);
   for (const [index, tool] of installTools.entries()) {
     const section = script.split(`### 3.${index + 1} `)[1]?.split(/\n### 3\.|\n---/)[0];
     assert.ok(section, `missing section 3.${index + 1}`);

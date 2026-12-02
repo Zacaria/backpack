@@ -8,10 +8,12 @@ import claude from "./landing/logos/claude-color.svg";
 import codex from "./landing/logos/codex-color.svg";
 import openai from "./landing/logos/openai.svg";
 import gemini from "./landing/logos/gemini-color.svg";
+import copilot from "./landing/logos/githubcopilot.svg";
 import "./landing/tokens.css";
 import "./landing/landing.css";
 
-const logos: Record<string, string> = { claude, codex, openai, gemini };
+const logos: Record<string, string> = { claude, codex, openai, gemini, copilot };
+const monochrome = new Set(["openai", "copilot"]);
 const prompt = "Here are 3 texts I wrote. Build my voice skill in Bagaj.";
 // Pricing copy: docs/landing/script.md section 4b. Limits decided by Zacaria (2 Dec 2026);
 // only the current version of each skill counts. Add a plan or a limits line here, the cards follow.
@@ -146,7 +148,7 @@ export function InstallPicker() {
             aria-controls={`panel-${item.id}`}
             onClick={() => setSelected(index)}
           >
-            <img className={item.logo === "openai" ? "invert" : ""} src={logos[item.logo]} alt="" />
+            <img className={monochrome.has(item.logo) ? "invert" : ""} src={logos[item.logo]} alt="" />
             {item.name}
           </button>
         ))}

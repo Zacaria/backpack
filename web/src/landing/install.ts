@@ -58,6 +58,14 @@ export const installTools: InstallTool[] = [
     copy: "gemini mcp add --scope user --transport http bagaj https://bagaj.io/mcp",
     after: "Start `gemini`, run `/mcp auth bagaj` and sign in.",
   },
+  {
+    id: "copilot",
+    name: "GitHub Copilot",
+    logo: "copilot",
+    sentence: "One command adds Bagaj to Copilot CLI.",
+    copy: "copilot mcp add --transport http bagaj https://bagaj.io/mcp",
+    after: "Start `copilot`, run `/mcp auth bagaj` and sign in.",
+  },
 ];
 const line = (text: string) => text.replaceAll("`", "");
 export const setupPrompt = [
