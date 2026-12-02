@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env } from "./index";
 import { instructions } from "./instructions";
+import { getUsage } from "./plans";
 import { getSkill, getSettings, listSkills, saveSkill } from "./skills";
 
 const skillName = () =>
@@ -39,6 +40,7 @@ export function makeServer(env: Env, userId: string) {
           version,
         })),
         settings: await getSettings(env.DB, userId),
+        usage: await getUsage(env.DB, userId),
       }),
   );
   server.registerTool(
@@ -85,7 +87,7 @@ export function makeServer(env: Env, userId: string) {
     {
       title: "Save a skill",
       description:
-        "Saves a skill as a full SKILL.md text (YAML front matter with name and description, then Markdown). Each save adds a new version; earlier versions stay readable with get_skill. Saving an identical text creates no version. Use it to create `my-voice` from the user's texts and to record lasting preferences from their feedback, following the update mode from get_settings. After saving, show the user the returned diff in a diff code block, with the new version number and the returned url.",
+        "Saves a skill as a full SKILL.md text (YAML front matter with name and description, then Markdown). Each save adds a new version; earlier versions stay readable with get_skill. Saving an identical text creates no version. Saves are refused past the plan limits (number of skills, total characters); the error says which and links to the plans. Use it to create `my-voice` from the user's texts and to record lasting preferences from their feedback, following the update mode from get_settings. After saving, show the user the returned diff in a diff code block, with the new version number and the returned url.",
       inputSchema: z
         .object({
           name: skillName(),
