@@ -1,67 +1,235 @@
-import { createTwoFilesPatch } from 'diff';
+import { createTwoFilesPatch } from "diff";
 
-export class DomainError extends Error { constructor(public status: number, public code: string, message: string) { super(message); } }
-const bad = (message: string): never => { throw new DomainError(400, 'invalid_request', message); };
-const missing = (): never => { throw new DomainError(404, 'not_found', 'Skill or version not found.'); };
-interface Skill { id: string; userId: string; name: string; description: string; content: string; version: number; createdAt: number; updatedAt: number }
-interface Version { version: number; content: string; source: string; note: string | null; createdAt: number }
-const patch = (name: string, old: string, content: string, a: number, b: number) => createTwoFilesPatch(`${name}/SKILL.md`, `${name}/SKILL.md`, old, content, `v${a}`, `v${b}`);
+export class DomainError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+const bad = (message: string): never => {
+  throw new DomainError(400, "invalid_request", message);
+};
+const missing = (): never => {
+  throw new DomainError(404, "not_found", "Skill or version not found.");
+};
+interface Skill {
+  id: string;
+  userId: string;
+  name: string;
+  description: string;
+  content: string;
+  version: number;
+  createdAt: number;
+  updatedAt: number;
+}
+interface Version {
+  version: number;
+  content: string;
+  source: string;
+  note: string | null;
+  createdAt: number;
+}
+const patch = (name: string, old: string, content: string, a: number, b: number) =>
+  createTwoFilesPatch(`${name}/SKILL.md`, `${name}/SKILL.md`, old, content, `v${a}`, `v${b}`);
 export function parseSkill(name: string, content: unknown) {
-  if (typeof content !== 'string') return bad('Content must be text.');
-  if (new TextEncoder().encode(content).length > 65536) throw new DomainError(413, 'too_large', 'Skill content exceeds 64 KB.');
-  if (name.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) return bad('Invalid skill name.');
+  if (typeof content !== "string") return bad("Content must be text.");
+  if (new TextEncoder().encode(content).length > 65536)
+    throw new DomainError(413, "too_large", "Skill content exceeds 64 KB.");
+  if (name.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name))
+    return bad("Invalid skill name.");
   const match = content.match(/^---\s*\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
-  if (!match) return bad('Skill requires YAML front matter.');
+  if (!match) return bad("Skill requires YAML front matter.");
   const get = (key: string) => {
-    const values = [...match[1].matchAll(new RegExp(`^${key}:\\s*(.*?)\\s*$`, 'gm'))];
-    if (values.length !== 1) return '';
+    const values = [...match[1].matchAll(new RegExp(`^${key}:\\s*(.*?)\\s*$`, "gm"))];
+    if (values.length !== 1) return "";
     let value = values[0][1].trim();
-    if (value.startsWith('"')) { try { value = JSON.parse(value); } catch { return ''; } }
-    else if (value.startsWith("'") && value.endsWith("'")) value = value.slice(1,-1).replace(/''/g,"'");
-    else value = value.replace(/\s+#.*$/, '');
-    return typeof value === 'string' ? value : '';
+    if (value.startsWith('"')) {
+      try {
+        value = JSON.parse(value);
+      } catch {
+        return "";
+      }
+    } else if (value.startsWith("'") && value.endsWith("'"))
+      value = value.slice(1, -1).replace(/''/g, "'");
+    else value = value.replace(/\s+#.*$/, "");
+    return typeof value === "string" ? value : "";
   };
-  if (get('name') !== name) return bad('Front matter name must match the skill name.');
-  const description = get('description');
-  if (!description.trim() || description.length > 1024) return bad('Description must be 1 to 1024 characters.');
+  if (get("name") !== name) return bad("Front matter name must match the skill name.");
+  const description = get("description");
+  if (!description.trim() || description.length > 1024)
+    return bad(
+      "Description must be 1 to 1024 characters, written on one line after 'description:'.",
+    );
   return { name, description, content };
 }
-export async function listSkills(db: D1Database, userId: string) { return (await db.prepare('SELECT name,description,version,updatedAt FROM skills WHERE userId=? ORDER BY updatedAt DESC').bind(userId).all()).results; }
+export async function listSkills(db: D1Database, userId: string) {
+  return (
+    await db
+      .prepare(
+        "SELECT name,description,version,updatedAt FROM skills WHERE userId=? ORDER BY updatedAt DESC",
+      )
+      .bind(userId)
+      .all()
+  ).results;
+}
 export async function getSkill(db: D1Database, userId: string, name: string, version?: number) {
-  const skill = await db.prepare('SELECT * FROM skills WHERE userId=? AND name=?').bind(userId,name).first<Skill>();
+  const skill = await db
+    .prepare("SELECT * FROM skills WHERE userId=? AND name=?")
+    .bind(userId, name)
+    .first<Skill>();
   if (!skill) return missing();
-  if (version !== undefined) { const v = await getVersion(db,userId,name,version); return { name, description: skill.description, content: v.content, version: v.version, updatedAt: v.createdAt }; }
-  return { name:skill.name, description:skill.description, content:skill.content, version:skill.version, updatedAt:skill.updatedAt };
-}
-export async function saveSkill(db: D1Database,userId: string,name: string,content: unknown,source: 'web'|'mcp',note?: unknown) {
-  const parsed = parseSkill(name,content);
-  if (note !== undefined && note !== null && typeof note !== 'string') return bad('Note must be text.');
-  for (let tries=0; tries<3; tries++) {
-    const old = await db.prepare('SELECT * FROM skills WHERE userId=? AND name=?').bind(userId,name).first<Skill>();
-    if (old && old.content === parsed.content) return { skill: await getSkill(db,userId,name), changed:false, version:old.version, diff:'' };
-    const now=Date.now(), id=old?.id ?? crypto.randomUUID(), next=(old?.version ?? 0)+1;
-    const update = old ? db.prepare('UPDATE skills SET description=?,content=?,version=?,updatedAt=? WHERE id=? AND userId=? AND version=?').bind(parsed.description,parsed.content,next,now,id,userId,old.version) : db.prepare('INSERT INTO skills(id,userId,name,description,content,version,createdAt,updatedAt) SELECT ?,?,?,?,?,1,?,? WHERE (SELECT COUNT(*) FROM skills WHERE userId=?) < 50 ON CONFLICT(userId,name) DO NOTHING').bind(id,userId,name,parsed.description,parsed.content,now,now,userId);
-    const insert = db.prepare('INSERT INTO skill_versions(skillId,version,content,source,note,createdAt) SELECT ?,?,?,?,?,? WHERE changes()=1').bind(id,next,parsed.content,source,note ?? null,now);
-    const result = await db.batch([update,insert]);
-    if (result[0].meta.changes === 1) return { skill: {name,description:parsed.description,content:parsed.content,version:next,updatedAt:now}, changed:true, version:next, diff:patch(name,old?.content ?? '',parsed.content,next-1,next) };
-    if (!old && Number((await db.prepare('SELECT COUNT(*) AS n FROM skills WHERE userId=?').bind(userId).first<{n:number}>())?.n) >= 50) throw new DomainError(409,'limit_reached','You can save at most 50 skills.');
+  if (version !== undefined) {
+    const v = await getVersion(db, userId, name, version);
+    return {
+      name,
+      description: skill.description,
+      content: v.content,
+      version: v.version,
+      updatedAt: v.createdAt,
+    };
   }
-  throw new DomainError(409,'conflict','The skill changed concurrently. Please retry.');
+  return {
+    name: skill.name,
+    description: skill.description,
+    content: skill.content,
+    version: skill.version,
+    updatedAt: skill.updatedAt,
+  };
 }
-export async function deleteSkill(db:D1Database,userId:string,name:string) { const result=await db.prepare('DELETE FROM skills WHERE userId=? AND name=?').bind(userId,name).run(); if (!result.meta.changes) return missing(); }
-export async function listVersions(db:D1Database,userId:string,name:string) { await getSkill(db,userId,name); return (await db.prepare('SELECT v.version,v.source,v.note,v.createdAt FROM skill_versions v JOIN skills s ON s.id=v.skillId WHERE s.userId=? AND s.name=? ORDER BY v.version DESC').bind(userId,name).all()).results; }
-export async function getVersion(db:D1Database,userId:string,name:string,version:number) {
-  if (!Number.isSafeInteger(version) || version<1) return missing();
-  const query='SELECT v.version,v.content,v.source,v.note,v.createdAt FROM skill_versions v JOIN skills s ON s.id=v.skillId WHERE s.userId=? AND s.name=? AND v.version=?';
-  const current=await db.prepare(query).bind(userId,name,version).first<Version>(); if (!current) return missing();
-  const previous=version>1 ? await db.prepare(query).bind(userId,name,version-1).first<Version>() : null;
-  return {...current,diff:patch(name,previous?.content ?? '',current.content,version-1,version)};
+export async function saveSkill(
+  db: D1Database,
+  userId: string,
+  name: string,
+  content: unknown,
+  source: "web" | "mcp",
+  note?: unknown,
+) {
+  const parsed = parseSkill(name, content);
+  if (note !== undefined && note !== null && typeof note !== "string")
+    return bad("Note must be text.");
+  for (let tries = 0; tries < 3; tries++) {
+    const old = await db
+      .prepare("SELECT * FROM skills WHERE userId=? AND name=?")
+      .bind(userId, name)
+      .first<Skill>();
+    if (old && old.content === parsed.content)
+      return {
+        skill: await getSkill(db, userId, name),
+        changed: false,
+        version: old.version,
+        diff: "",
+      };
+    const now = Date.now(),
+      id = old?.id ?? crypto.randomUUID(),
+      next = (old?.version ?? 0) + 1;
+    const update = old
+      ? db
+          .prepare(
+            "UPDATE skills SET description=?,content=?,version=?,updatedAt=? WHERE id=? AND userId=? AND version=?",
+          )
+          .bind(parsed.description, parsed.content, next, now, id, userId, old.version)
+      : db
+          .prepare(
+            "INSERT INTO skills(id,userId,name,description,content,version,createdAt,updatedAt) SELECT ?,?,?,?,?,1,?,? WHERE (SELECT COUNT(*) FROM skills WHERE userId=?) < 50 ON CONFLICT(userId,name) DO NOTHING",
+          )
+          .bind(id, userId, name, parsed.description, parsed.content, now, now, userId);
+    const insert = db
+      .prepare(
+        "INSERT INTO skill_versions(skillId,version,content,source,note,createdAt) SELECT ?,?,?,?,?,? WHERE changes()=1",
+      )
+      .bind(id, next, parsed.content, source, note ?? null, now);
+    const result = await db.batch([update, insert]);
+    if (result[0].meta.changes === 1)
+      return {
+        skill: {
+          name,
+          description: parsed.description,
+          content: parsed.content,
+          version: next,
+          updatedAt: now,
+        },
+        changed: true,
+        version: next,
+        diff: patch(name, old?.content ?? "", parsed.content, next - 1, next),
+      };
+    if (
+      !old &&
+      Number(
+        (
+          await db
+            .prepare("SELECT COUNT(*) AS n FROM skills WHERE userId=?")
+            .bind(userId)
+            .first<{ n: number }>()
+        )?.n,
+      ) >= 50
+    )
+      throw new DomainError(409, "limit_reached", "You can save at most 50 skills.");
+  }
+  throw new DomainError(409, "conflict", "The skill changed concurrently. Please retry.");
 }
-export async function getSettings(db:D1Database,userId:string) { const row=await db.prepare('SELECT updateMode,excerpts FROM settings WHERE userId=?').bind(userId).first<{updateMode:string;excerpts:number}>(); return {updateMode:row?.updateMode ?? 'auto',excerpts:Boolean(row?.excerpts)}; }
-export async function updateSettings(db:D1Database,userId:string,data:Record<string,unknown>) {
-  if (data.updateMode !== undefined && data.updateMode !== 'auto' && data.updateMode !== 'confirm') return bad('Invalid update mode.');
-  if (data.excerpts !== undefined && typeof data.excerpts !== 'boolean') return bad('Excerpts must be a boolean.');
-  const old=await getSettings(db,userId), mode=data.updateMode ?? old.updateMode, excerpts=data.excerpts ?? old.excerpts;
-  await db.prepare('INSERT INTO settings(userId,updateMode,excerpts) VALUES(?,?,?) ON CONFLICT(userId) DO UPDATE SET updateMode=excluded.updateMode,excerpts=excluded.excerpts').bind(userId,mode,excerpts ? 1:0).run();
-  return getSettings(db,userId);
+export async function deleteSkill(db: D1Database, userId: string, name: string) {
+  const result = await db
+    .prepare("DELETE FROM skills WHERE userId=? AND name=?")
+    .bind(userId, name)
+    .run();
+  if (!result.meta.changes) return missing();
+}
+export async function listVersions(db: D1Database, userId: string, name: string) {
+  await getSkill(db, userId, name);
+  return (
+    await db
+      .prepare(
+        "SELECT v.version,v.source,v.note,v.createdAt FROM skill_versions v JOIN skills s ON s.id=v.skillId WHERE s.userId=? AND s.name=? ORDER BY v.version DESC",
+      )
+      .bind(userId, name)
+      .all()
+  ).results;
+}
+export async function getVersion(db: D1Database, userId: string, name: string, version: number) {
+  if (!Number.isSafeInteger(version) || version < 1) return missing();
+  const query =
+    "SELECT v.version,v.content,v.source,v.note,v.createdAt FROM skill_versions v JOIN skills s ON s.id=v.skillId WHERE s.userId=? AND s.name=? AND v.version=?";
+  const current = await db.prepare(query).bind(userId, name, version).first<Version>();
+  if (!current) return missing();
+  const previous =
+    version > 1
+      ? await db
+          .prepare(query)
+          .bind(userId, name, version - 1)
+          .first<Version>()
+      : null;
+  return {
+    ...current,
+    diff: patch(name, previous?.content ?? "", current.content, version - 1, version),
+  };
+}
+export async function getSettings(db: D1Database, userId: string) {
+  const row = await db
+    .prepare("SELECT updateMode,excerpts FROM settings WHERE userId=?")
+    .bind(userId)
+    .first<{ updateMode: string; excerpts: number }>();
+  return { updateMode: row?.updateMode ?? "auto", excerpts: Boolean(row?.excerpts) };
+}
+export async function updateSettings(
+  db: D1Database,
+  userId: string,
+  data: Record<string, unknown>,
+) {
+  if (data.updateMode !== undefined && data.updateMode !== "auto" && data.updateMode !== "confirm")
+    return bad("Invalid update mode.");
+  if (data.excerpts !== undefined && typeof data.excerpts !== "boolean")
+    return bad("Excerpts must be a boolean.");
+  const old = await getSettings(db, userId),
+    mode = data.updateMode ?? old.updateMode,
+    excerpts = data.excerpts ?? old.excerpts;
+  await db
+    .prepare(
+      "INSERT INTO settings(userId,updateMode,excerpts) VALUES(?,?,?) ON CONFLICT(userId) DO UPDATE SET updateMode=excluded.updateMode,excerpts=excluded.excerpts",
+    )
+    .bind(userId, mode, excerpts ? 1 : 0)
+    .run();
+  return getSettings(db, userId);
 }

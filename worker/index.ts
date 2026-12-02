@@ -1,18 +1,26 @@
-import { betterAuth } from 'better-auth';
-import { handleApi } from './api';
-import { handleOAuth } from './oauth';
+import { betterAuth } from "better-auth";
+import { handleApi } from "./api";
+import { handleOAuth } from "./oauth";
 
-export type Env = { DB:D1Database; ASSETS:Fetcher; APP_ORIGIN:string; AUTH_SECRET:string };
+export type Env = { DB: D1Database; ASSETS: Fetcher; APP_ORIGIN: string; AUTH_SECRET: string };
 export default {
- async fetch(request:Request,env:Env):Promise<Response> {
-  const path=new URL(request.url).pathname;
-  if(path.startsWith('/api/')) {
-   const auth=betterAuth({database:env.DB,baseURL:env.APP_ORIGIN,secret:env.AUTH_SECRET,trustedOrigins:[env.APP_ORIGIN],emailAndPassword:{enabled:true,requireEmailVerification:false,minPasswordLength:8},advanced:{useSecureCookies:new URL(env.APP_ORIGIN).protocol==='https:'}});
-   if(path.startsWith('/api/auth/')) return auth.handler(request);
-   const session=await auth.api.getSession({headers:request.headers});
-   return handleApi(request,env,session?.user ?? null);
-  }
-  if(path.startsWith('/.well-known/oauth-') || path.startsWith('/oauth/') || path==='/mcp') return handleOAuth(request,env);
-  return env.ASSETS.fetch(request);
- }
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const path = new URL(request.url).pathname;
+    if (path.startsWith("/api/")) {
+      const auth = betterAuth({
+        database: env.DB,
+        baseURL: env.APP_ORIGIN,
+        secret: env.AUTH_SECRET,
+        trustedOrigins: [env.APP_ORIGIN],
+        emailAndPassword: { enabled: true, requireEmailVerification: false, minPasswordLength: 8 },
+        advanced: { useSecureCookies: new URL(env.APP_ORIGIN).protocol === "https:" },
+      });
+      if (path.startsWith("/api/auth/")) return auth.handler(request);
+      const session = await auth.api.getSession({ headers: request.headers });
+      return handleApi(request, env, session?.user ?? null);
+    }
+    if (path.startsWith("/.well-known/oauth-") || path.startsWith("/oauth/") || path === "/mcp")
+      return handleOAuth(request, env);
+    return env.ASSETS.fetch(request);
+  },
 };

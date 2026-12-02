@@ -13,7 +13,8 @@
     "db:migrate:local": "wrangler d1 migrations apply backpack --local",
     "db:migrate:remote": "wrangler d1 migrations apply backpack --remote",
     "worker:dev": "npm run build && wrangler dev",
-    "deploy": "npm run build && wrangler d1 migrations apply backpack --remote && wrangler deploy"
+    "deploy": "npm run build && wrangler d1 migrations apply backpack --remote && wrangler deploy",
+    "format": "prettier --write worker tests web index.html vite.config.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
@@ -40,6 +41,7 @@
     "lucide-react": "^1.86.0",
     "miniflare": "4.20260730.0",
     "motion": "^14.14.0",
+    "prettier": "^3.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",

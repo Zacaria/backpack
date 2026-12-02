@@ -1,28 +1,113 @@
-import type { Env } from './index';
-import { consent, validateRequest } from './oauth';
-import { DomainError, deleteSkill, getSettings, getSkill, getVersion, listSkills, listVersions, saveSkill, updateSettings } from './skills';
+import type { Env } from "./index";
+import { consent, validateRequest } from "./oauth";
+import {
+  DomainError,
+  deleteSkill,
+  getSettings,
+  getSkill,
+  getVersion,
+  listSkills,
+  listVersions,
+  saveSkill,
+  updateSettings,
+} from "./skills";
 
-export async function handleApi(request:Request,env:Env,user:{id:string;email:string;name:string}|null) {
- try {
-  if(!user) throw new DomainError(401,'unauthorized','Please sign in.');
-  if(!['GET','HEAD','OPTIONS'].includes(request.method) && request.headers.get('origin') !== env.APP_ORIGIN) throw new DomainError(403,'forbidden','Requests must come from this application.');
-  const url=new URL(request.url), path=url.pathname, method=request.method;
-  if(path==='/api/me' && method==='GET') return Response.json({user:{id:user.id,email:user.email,name:user.name}});
-  if(path==='/api/skills' && method==='GET') return Response.json({skills:await listSkills(env.DB,user.id)});
-  if(path==='/api/settings' && method==='GET') return Response.json(await getSettings(env.DB,user.id));
-  if(path==='/api/settings' && method==='PUT') return Response.json(await updateSettings(env.DB,user.id,await objectBody(request)));
-  if(path==='/api/oauth/request' && method==='GET') {const p=Object.fromEntries(url.searchParams), client=await validateRequest(env,p,true); if(!client) throw new DomainError(400,'invalid_request','Invalid authorization request.'); return Response.json({clientName:client.clientName,redirectUri:p.redirect_uri});}
-  if((path==='/api/oauth/approve' || path==='/api/oauth/deny') && method==='POST') {const redirect=await consent(env,user.id,await objectBody(request),path.endsWith('/approve')); if(!redirect) throw new DomainError(400,'invalid_request','Invalid authorization request.'); return Response.json({redirect});}
-  if(path==='/api/connections' && method==='GET') {const rows=await env.DB.prepare('SELECT c.clientId,c.clientName,MIN(t.createdAt) connectedAt,MAX(t.lastUsedAt) lastUsedAt FROM oauth_tokens t JOIN oauth_clients c ON c.clientId=t.clientId WHERE t.userId=? AND t.refreshExpiresAt>? GROUP BY c.clientId,c.clientName ORDER BY connectedAt DESC').bind(user.id,Date.now()).all(); return Response.json({connections:rows.results});}
-  const conn=path.match(/^\/api\/connections\/([^/]+)$/); if(conn && method==='DELETE') {await env.DB.prepare('DELETE FROM oauth_tokens WHERE userId=? AND clientId=?').bind(user.id,decodeURIComponent(conn[1])).run(); return Response.json({ok:true});}
-  const match=path.match(/^\/api\/skills\/([^/]+)(?:\/versions(?:\/(\d+))?)?$/);
-  if(match) { const name=decodeURIComponent(match[1]);
-   if(path.includes('/versions')) {if(method==='GET') return Response.json(match[2] ? {version:await getVersion(env.DB,user.id,name,Number(match[2]))} : {versions:await listVersions(env.DB,user.id,name)});}
-   else if(method==='GET') return Response.json({skill:await getSkill(env.DB,user.id,name)});
-   else if(method==='PUT') {const data=await objectBody(request);return Response.json(await saveSkill(env.DB,user.id,name,data.content,'web',data.note));}
-   else if(method==='DELETE') {await deleteSkill(env.DB,user.id,name);return Response.json({ok:true});}
+export async function handleApi(
+  request: Request,
+  env: Env,
+  user: { id: string; email: string; name: string } | null,
+) {
+  try {
+    if (!user) throw new DomainError(401, "unauthorized", "Please sign in.");
+    if (
+      !["GET", "HEAD", "OPTIONS"].includes(request.method) &&
+      request.headers.get("origin") !== env.APP_ORIGIN
+    )
+      throw new DomainError(403, "forbidden", "Requests must come from this application.");
+    const url = new URL(request.url),
+      path = url.pathname,
+      method = request.method;
+    if (path === "/api/me" && method === "GET")
+      return Response.json({ user: { id: user.id, email: user.email, name: user.name } });
+    if (path === "/api/skills" && method === "GET")
+      return Response.json({ skills: await listSkills(env.DB, user.id) });
+    if (path === "/api/settings" && method === "GET")
+      return Response.json(await getSettings(env.DB, user.id));
+    if (path === "/api/settings" && method === "PUT")
+      return Response.json(await updateSettings(env.DB, user.id, await objectBody(request)));
+    if (path === "/api/oauth/request" && method === "GET") {
+      const p = Object.fromEntries(url.searchParams),
+        client = await validateRequest(env, p, true);
+      if (!client) throw new DomainError(400, "invalid_request", "Invalid authorization request.");
+      return Response.json({ clientName: client.clientName, redirectUri: p.redirect_uri });
+    }
+    if ((path === "/api/oauth/approve" || path === "/api/oauth/deny") && method === "POST") {
+      const redirect = await consent(
+        env,
+        user.id,
+        await objectBody(request),
+        path.endsWith("/approve"),
+      );
+      if (!redirect)
+        throw new DomainError(400, "invalid_request", "Invalid authorization request.");
+      return Response.json({ redirect });
+    }
+    if (path === "/api/connections" && method === "GET") {
+      const rows = await env.DB.prepare(
+        "SELECT c.clientId,c.clientName,MIN(t.createdAt) connectedAt,MAX(t.lastUsedAt) lastUsedAt FROM oauth_tokens t JOIN oauth_clients c ON c.clientId=t.clientId WHERE t.userId=? AND t.refreshExpiresAt>? GROUP BY c.clientId,c.clientName ORDER BY connectedAt DESC",
+      )
+        .bind(user.id, Date.now())
+        .all();
+      return Response.json({ connections: rows.results });
+    }
+    const conn = path.match(/^\/api\/connections\/([^/]+)$/);
+    if (conn && method === "DELETE") {
+      await env.DB.prepare("DELETE FROM oauth_tokens WHERE userId=? AND clientId=?")
+        .bind(user.id, decodeURIComponent(conn[1]))
+        .run();
+      return Response.json({ ok: true });
+    }
+    const match = path.match(/^\/api\/skills\/([^/]+)(?:\/versions(?:\/(\d+))?)?$/);
+    if (match) {
+      const name = decodeURIComponent(match[1]);
+      if (path.includes("/versions")) {
+        if (method === "GET")
+          return Response.json(
+            match[2]
+              ? { version: await getVersion(env.DB, user.id, name, Number(match[2])) }
+              : { versions: await listVersions(env.DB, user.id, name) },
+          );
+      } else if (method === "GET")
+        return Response.json({ skill: await getSkill(env.DB, user.id, name) });
+      else if (method === "PUT") {
+        const data = await objectBody(request);
+        return Response.json(
+          await saveSkill(env.DB, user.id, name, data.content, "web", data.note),
+        );
+      } else if (method === "DELETE") {
+        await deleteSkill(env.DB, user.id, name);
+        return Response.json({ ok: true });
+      }
+    }
+    throw new DomainError(404, "not_found", "Endpoint not found.");
+  } catch (e) {
+    if (e instanceof DomainError)
+      return Response.json({ error: e.code, message: e.message }, { status: e.status });
+    if (e instanceof SyntaxError || e instanceof URIError)
+      return Response.json(
+        { error: "invalid_request", message: "Invalid request." },
+        { status: 400 },
+      );
+    console.error("API error", e);
+    return Response.json(
+      { error: "server_error", message: "The request could not be completed." },
+      { status: 500 },
+    );
   }
-  throw new DomainError(404,'not_found','Endpoint not found.');
- } catch(e) {if(e instanceof DomainError) return Response.json({error:e.code,message:e.message},{status:e.status}); if(e instanceof SyntaxError || e instanceof URIError) return Response.json({error:'invalid_request',message:'Invalid request.'},{status:400}); console.error('API error',e); return Response.json({error:'server_error',message:'The request could not be completed.'},{status:500});}
 }
-async function objectBody(request:Request):Promise<Record<string,unknown>> { const v=await request.json(); if(!v || typeof v!=='object' || Array.isArray(v)) throw new DomainError(400,'invalid_request','Expected a JSON object.'); return v as Record<string,unknown>; }
+async function objectBody(request: Request): Promise<Record<string, unknown>> {
+  const v = await request.json();
+  if (!v || typeof v !== "object" || Array.isArray(v))
+    throw new DomainError(400, "invalid_request", "Expected a JSON object.");
+  return v as Record<string, unknown>;
+}
