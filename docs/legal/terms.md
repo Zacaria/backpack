@@ -8,9 +8,15 @@ These terms cover your use of Bagaj, published by HaveSomeCode. By creating an a
 
 Bagaj saves and serves skills through MCP so that your own AI agent can use them. Your agent, with your AI provider, does the writing. Bagaj does not write texts for you.
 
-## Plan
+## Personal use is free, business use needs an agreement
 
-Bagaj is free on the Personal plan. A paid Business plan is not available yet and will have its own terms.
+Bagaj is free for personal use, within the limits shown on the pricing page. We may change these limits or add a paid plan, and we will show any change on that page.
+
+Personal use means you use Bagaj for yourself, for your own writing, outside any job, company or paid client work.
+
+Business use means you use Bagaj in the course of a job, a company, a freelance activity or for a client, or you let others use it on your behalf. Business use needs a separate agreement with HaveSomeCode. Write to z@havesomecode.io and we will agree terms together.
+
+Until that agreement is signed, do not use Bagaj for business use.
 
 ## Your account and content
 
