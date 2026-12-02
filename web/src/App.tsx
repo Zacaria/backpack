@@ -251,6 +251,12 @@ function AuthCard({
           <ArrowRight size={16} />
         </Button>
       </form>
+      {(mode === "up" || google) && (
+        <p className="auth-legal">
+          By creating an account you accept the <a href="/terms">Terms</a>. The{" "}
+          <a href="/privacy">Privacy policy</a> explains how we handle your data.
+        </p>
+      )}
     </Card>
   );
 }

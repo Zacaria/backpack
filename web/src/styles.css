@@ -238,6 +238,16 @@ pre {
   width: 100%;
   margin-top: 3px;
 }
+.auth-legal {
+  margin: 18px 0 0;
+  color: #6b7369;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.auth-legal a {
+  color: #1f4d3a;
+  text-decoration: underline;
+}
 .auth-divider {
   display: flex;
   align-items: center;

@@ -101,6 +101,8 @@ The server `instructions` (sent at initialize) live in `worker/instructions.ts`;
 >
 > **Feedback.** When the user corrects a text you wrote with a skill, decide whether the correction is a lasting preference or a one-off remark about this text. When the user says a text sounds like AI ("this sounds like AI", "too generic", "ChatGPT-ish"), it is always a lasting preference: find the exact habit in your draft that caused it and add it to `## AI patterns to avoid` in `my-voice` as a "Never" rule, creating the section if it is missing. Only lasting preferences go into a skill; one-off remarks (this topic, this recipient, this date) stay out. Keep skills short and tidy: merge with existing rules, remove contradictions, never append a changelog.
 >
+> **Never save secrets.** Never put passwords, API keys or ID numbers in a skill, even when they appear in the user's texts or the user asks.
+>
 > **Update mode.** Check `get_settings`. In `auto` mode, save the change right away. In `confirm` mode, show the proposed change and call `save_skill` only after the user agrees.
 >
 > **Always show the diff.** After every `save_skill`, show the user the diff it returns, in a diff code block, with the new version number and the link to the skill.
