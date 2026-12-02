@@ -54,6 +54,16 @@ test("OAuth PKCE, MCP tools and rotating refresh", async (t) => {
     clientInfo: { name: "test", version: "1" },
   });
   assert.match(init.result.instructions, /Before writing/);
+  // Every new my-voice lists the AI habits this person never uses, and "sounds like AI" feedback lands there.
+  const building = init.result.instructions
+    .split("**Building `my-voice`.**")[1]
+    .split("**Base vs")[0];
+  assert.match(building, /AI patterns to avoid/);
+  for (const habit of [/not X but Y/, /lists of three/, /em dash/, /hedging/, /closing question/])
+    assert.match(building, habit);
+  const feedback = init.result.instructions.split("**Feedback.**")[1].split("**Update mode")[0];
+  assert.match(feedback, /sounds like AI/);
+  assert.match(feedback, /AI patterns to avoid/);
   const tools = (await rpc("tools/list", {})).result.tools;
   const read = {
     readOnlyHint: true,

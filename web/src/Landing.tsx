@@ -101,6 +101,53 @@ export function CopyBlock({ text, inline = false }: { text: string; inline?: boo
     </div>
   );
 }
+export function InstallPicker() {
+  const [selected, setSelected] = useState(0);
+  const tool = installTools[selected];
+  return (
+    <>
+      <div className="install-tabs" role="tablist" aria-label="AI tools">
+        {installTools.map((item, index) => (
+          <button
+            key={item.id}
+            id={`tool-${item.id}`}
+            role="tab"
+            aria-selected={selected === index}
+            aria-controls={`panel-${item.id}`}
+            onClick={() => setSelected(index)}
+          >
+            <img className={item.logo === "openai" ? "invert" : ""} src={logos[item.logo]} alt="" />
+            {item.name}
+          </button>
+        ))}
+      </div>
+      <div
+        className="install-panel card"
+        role="tabpanel"
+        id={`panel-${tool.id}`}
+        aria-labelledby={`tool-${tool.id}`}
+      >
+        <p>
+          <InlineCode text={tool.sentence} />
+        </p>
+        <CopyBlock key={tool.id} text={tool.copy} />
+        {tool.steps && (
+          <ol className="steps">
+            {tool.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        )}
+        {tool.after && (
+          <p className="install-after">
+            <InlineCode text={tool.after} />
+          </p>
+        )}
+      </div>
+      <CopyBlock text={prompt} inline />
+    </>
+  );
+}
 export function Landing({
   authCard,
   error,
@@ -114,7 +161,6 @@ export function Landing({
 }) {
   const [mode, setMode] = useState<Mode>(next ? "in" : "up");
   const [authKey, setAuthKey] = useState(0);
-  const [selected, setSelected] = useState(0);
   const focusAccount = useRef(false);
   useEffect(() => {
     if (!focusAccount.current) return;
@@ -132,7 +178,6 @@ export function Landing({
     setAuthKey((key) => key + 1);
     document.getElementById("account")?.scrollIntoView();
   }
-  const tool = installTools[selected];
   return (
     <div className="lp">
       <header className="lp-nav">
@@ -166,49 +211,7 @@ export function Landing({
             Install in your <em>AI</em>
           </h2>
           <p className="section-intro">Pick your tool, copy, paste.</p>
-          <div className="install-tabs" role="tablist" aria-label="AI tools">
-            {installTools.map((item, index) => (
-              <button
-                key={item.id}
-                id={`tool-${item.id}`}
-                role="tab"
-                aria-selected={selected === index}
-                aria-controls={`panel-${item.id}`}
-                onClick={() => setSelected(index)}
-              >
-                <img
-                  className={item.logo === "openai" ? "invert" : ""}
-                  src={logos[item.logo]}
-                  alt=""
-                />
-                {item.name}
-              </button>
-            ))}
-          </div>
-          <div
-            className="install-panel"
-            role="tabpanel"
-            id={`panel-${tool.id}`}
-            aria-labelledby={`tool-${tool.id}`}
-          >
-            <p>
-              <InlineCode text={tool.sentence} />
-            </p>
-            <CopyBlock key={tool.id} text={tool.copy} />
-            {tool.steps && (
-              <ol className="steps">
-                {tool.steps.map((step) => (
-                  <li key={step}>{step}</li>
-                ))}
-              </ol>
-            )}
-            {tool.after && (
-              <p className="install-after">
-                <InlineCode text={tool.after} />
-              </p>
-            )}
-          </div>
-          <CopyBlock text={prompt} inline />
+          <InstallPicker />
         </section>
         <section id="yours" className="lp-section yours-section">
           <div>

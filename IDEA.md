@@ -27,6 +27,7 @@ Stack is Node / React
 10. **Infra:** Cloudflare (Workers, D1, R2), not AWS CloudFront; Railway only if needed.
 11. **ChatGPT:** stage 1 gives the full experience on Claude and the CLIs. Backpack is also published as a ChatGPT plugin as soon as possible, because a published plugin works on every ChatGPT plan, while private custom connectors are limited by plan. Until it is approved, ChatGPT users can update skills in the Backpack web UI.
 12. **Public name: Bagaj, at bagaj.io.** The name carries the promise (what you know goes with you), not the format, so it survives a rename of « skills » by the platforms. « Bagage » in French also means the know-how you carry. « Backpack » stays only as the repo's internal name. Domain bought at Gandi (registrar) on 2 December 2026, DNS on Cloudflare Free.
+13. **Plans.** Free for personal use: 25 skills and 150,000 characters. Plus at €4/month: 100 skills and 1,000,000 characters. Business: « Let's talk », under a separate agreement. Only the current version of each skill counts; history is free. The voice is only the first use case: a user who really adopts Bagaj is expected to hold about 10 skills.
 
 ## Platform facts (checked 2 December 2026)
 

@@ -664,8 +664,7 @@ pre {
 .connect-section {
   max-width: 720px;
 }
-.connect-section h2,
-.other-connect h2 {
+.connect-section h2 {
   font-family: ui-serif, Georgia, serif;
   font-size: 1.8rem;
   font-weight: 400;
@@ -699,34 +698,6 @@ pre {
   place-items: center;
   color: #54735a;
   font-size: 0.75rem;
-}
-.steps blockquote {
-  margin: 12px 0;
-  padding: 12px 16px;
-  background: #f0f3eb;
-  border-left: 2px solid #9db5a0;
-  color: #30543b;
-}
-.other-connect {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 30px;
-  padding-top: 32px;
-  border-top: 1px solid #e1e4db;
-}
-.other-connect p {
-  font-size: 0.9rem;
-  color: #687469;
-  margin-top: 12px;
-}
-.other-connect code {
-  display: block;
-  overflow: auto;
-  white-space: nowrap;
-  background: #f0f2ec;
-  padding: 12px;
-  margin-top: 12px;
-  font-size: 0.74rem;
 }
 .settings-section {
   padding: 28px 0;
@@ -871,9 +842,6 @@ pre {
   .version-item {
     flex: 0 0 220px;
   }
-  .other-connect {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .save-row {
     flex-wrap: wrap;
   }
@@ -908,7 +876,101 @@ pre {
   font-size: 0.85rem;
   opacity: 0.7;
 }
+/* Install picker, shared by the Connect page. The landing restyles it under .lp. */
+.install-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 3px 3px 12px;
+}
+.install-tabs button {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 9px;
+  padding: 10px 14px;
+  border: 1px solid #dfe4db;
+  border-radius: 6px;
+  background: white;
+  color: #34443a;
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.install-tabs button[aria-selected="true"] {
+  border-color: #1f4d3a;
+  background: #f0f5ef;
+  color: #1f4d3a;
+}
+.install-tabs img {
+  width: 20px;
+  height: 20px;
+}
+.install-panel {
+  padding: 28px;
+}
+.install-panel > p {
+  color: #535e54;
+}
+.copy-block pre {
+  margin: 20px 0 12px;
+  padding: 18px;
+  background: #f2f4ee;
+  border-radius: 6px;
+  font-size: 0.83rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.copy-block .nowrap {
+  white-space: nowrap;
+}
+.copy-block .landing-copy {
+  display: flex;
+  margin-left: auto;
+}
+.install-panel .steps {
+  margin: 28px 0 0;
+}
+.install-after {
+  margin-top: 24px;
+}
+.prompt-copy {
+  margin-top: 26px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.prompt-copy p {
+  flex: 1 1 300px;
+}
+.prompt-copy code {
+  color: #244c38;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .copy-block .landing-copy {
+    width: 100%;
+  }
+  .install-panel {
+    padding: 22px;
+  }
+}
+.setup-prompt {
+  margin-bottom: 48px;
+}
 .setup-prompt pre {
   max-height: 14rem;
   overflow: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

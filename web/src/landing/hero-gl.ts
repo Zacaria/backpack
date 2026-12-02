@@ -49,76 +49,201 @@ void main(){
 }`;
 
 export function startHero(scene: HTMLElement): () => void {
-  const canvas = scene.querySelector('canvas')!;
-  const source = scene.querySelector<HTMLElement>('[data-source]')!;
-  const nodes = Array.from(scene.querySelectorAll<HTMLElement>('[data-node]'));
-  const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true });
+  const canvas = scene.querySelector("canvas")!;
+  const source = scene.querySelector<HTMLElement>("[data-source]")!;
+  const nodes = Array.from(scene.querySelectorAll<HTMLElement>("[data-node]"));
+  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const gl = canvas.getContext("webgl", {
+    alpha: false,
+    antialias: false,
+    preserveDrawingBuffer: true,
+  });
   if (!gl) return () => {};
   const shader = (type: number, code: string) => {
-    const s = gl.createShader(type)!; gl.shaderSource(s, code); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const error = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error(error || 'Shader compile failed'); }
+    const s = gl.createShader(type)!;
+    gl.shaderSource(s, code);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      const error = gl.getShaderInfoLog(s);
+      gl.deleteShader(s);
+      throw new Error(error || "Shader compile failed");
+    }
     return s;
   };
   let program: WebGLProgram;
   let vs: WebGLShader;
   let fs: WebGLShader;
   try {
-    vs = shader(gl.VERTEX_SHADER, vertex); fs = shader(gl.FRAGMENT_SHADER, fragment);
-    program = gl.createProgram()!; gl.attachShader(program, vs); gl.attachShader(program, fs); gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || 'Shader link failed');
-  } catch { gl.getExtension('WEBGL_lose_context')?.loseContext(); return () => {}; }
+    vs = shader(gl.VERTEX_SHADER, vertex);
+    fs = shader(gl.FRAGMENT_SHADER, fragment);
+    program = gl.createProgram()!;
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+      throw new Error(gl.getProgramInfoLog(program) || "Shader link failed");
+  } catch {
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return () => {};
+  }
   gl.useProgram(program);
-  const buffer = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
-  const attribute = gl.getAttribLocation(program, 'p'); gl.enableVertexAttribArray(attribute); gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const attribute = gl.getAttribLocation(program, "p");
+  gl.enableVertexAttribArray(attribute);
+  gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
   const uniform = (name: string) => gl.getUniformLocation(program, name);
-  const size = uniform('u_size'), origin = uniform('u_source'), ends = uniform('u_end[0]'), controls = uniform('u_control[0]'), time = uniform('u_time'), pointer = uniform('u_pointer'), mobileUniform = uniform('u_mobile');
-  let visible = true, lost = false, disposed = false, raf = 0, width = 1, height = 1, mouseX = -9999, mouseY = -9999;
-  let clock = 0, last = 0;
+  const size = uniform("u_size"),
+    origin = uniform("u_source"),
+    ends = uniform("u_end[0]"),
+    controls = uniform("u_control[0]"),
+    time = uniform("u_time"),
+    pointer = uniform("u_pointer"),
+    mobileUniform = uniform("u_mobile");
+  let visible = true,
+    lost = false,
+    disposed = false,
+    raf = 0,
+    width = 1,
+    height = 1,
+    mouseX = -9999,
+    mouseY = -9999;
+  let clock = 0,
+    last = 0;
   const layout = () => {
     const rect = scene.getBoundingClientRect();
     // One pixel represents roughly 2.5 CSS pixels, irrespective of display DPR.
-    canvas.width = Math.max(1, Math.round(rect.width / 2.5)); canvas.height = Math.max(1, Math.round(rect.height / 2.5));
-    width = canvas.width; height = canvas.height;
-    gl.viewport(0,0,width,height); gl.uniform2f(size,width,height);
-    const point = (r: DOMRect) => [(r.left+r.width/2-rect.left)/rect.width*width, (r.top+r.height/2-rect.top)/rect.height*height];
+    canvas.width = Math.max(1, Math.round(rect.width / 2.5));
+    canvas.height = Math.max(1, Math.round(rect.height / 2.5));
+    width = canvas.width;
+    height = canvas.height;
+    gl.viewport(0, 0, width, height);
+    gl.uniform2f(size, width, height);
+    const point = (r: DOMRect) => [
+      ((r.left + r.width / 2 - rect.left) / rect.width) * width,
+      ((r.top + r.height / 2 - rect.top) / rect.height) * height,
+    ];
     const a = point(source.getBoundingClientRect());
-    const targets = nodes.map(node => point(node.querySelector('.hero__logo')!.getBoundingClientRect()));
+    const targets = nodes.map((node) =>
+      point(node.querySelector(".hero__logo")!.getBoundingClientRect()),
+    );
     const mobile = rect.width < 700;
-    gl.uniform2f(origin,a[0],a[1]); gl.uniform1f(mobileUniform,mobile ? 1 : 0);
-    gl.uniform2fv(ends,new Float32Array(targets.flat()));
-    gl.uniform2fv(controls,new Float32Array(targets.flatMap(b => mobile ? [a[0], b[1] - (b[1]-a[1])*.35] : [b[0]-(b[0]-a[0])*.42,a[1]])));
+    gl.uniform2f(origin, a[0], a[1]);
+    gl.uniform1f(mobileUniform, mobile ? 1 : 0);
+    gl.uniform2fv(ends, new Float32Array(targets.flat()));
+    gl.uniform2fv(
+      controls,
+      new Float32Array(
+        targets.flatMap((b) =>
+          mobile ? [a[0], b[1] - (b[1] - a[1]) * 0.35] : [b[0] - (b[0] - a[0]) * 0.42, a[1]],
+        ),
+      ),
+    );
   };
-  const captions = (seconds: number, reduced: boolean) => nodes.forEach((node, i) => {
-    const rule = node.querySelector<HTMLElement>('[data-rule]')!;
-    const text = rule.dataset.fullRule || '';
-    const phase = ((seconds-i*2.1)%8.4+8.4)%8.4;
-    const active = !reduced && phase >= 1.6 && phase < 3.5;
-    node.classList.toggle('is-active', active);
-    rule.textContent = reduced ? text : active ? text.slice(0, Math.max(1, Math.floor((phase-1.6)*35))) : '';
-  });
+  const captions = (seconds: number, reduced: boolean) =>
+    nodes.forEach((node, i) => {
+      const rule = node.querySelector<HTMLElement>("[data-rule]")!;
+      const text = rule.dataset.fullRule || "";
+      const phase = (((seconds - i * 2.1) % 8.4) + 8.4) % 8.4;
+      const active = !reduced && phase >= 1.6 && phase < 3.5;
+      node.classList.toggle("is-active", active);
+      rule.textContent = reduced
+        ? text
+        : active
+          ? text.slice(0, Math.max(1, Math.floor((phase - 1.6) * 35)))
+          : "";
+    });
   const draw = () => {
     if (disposed || lost) return;
-    gl.uniform1f(time,clock); gl.uniform2f(pointer,mouseX,mouseY); gl.drawArrays(gl.TRIANGLES,0,3);
-    captions(clock,media.matches); scene.classList.add('is-ready');
+    gl.uniform1f(time, clock);
+    gl.uniform2f(pointer, mouseX, mouseY);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    captions(clock, media.matches);
+    scene.classList.add("is-ready");
   };
   const tick = (now: number) => {
-    raf = 0; if (disposed || lost || !visible || document.hidden || media.matches) return;
-    if (last) clock += Math.min((now-last)/1000,.1); last = now; draw(); raf = requestAnimationFrame(tick);
+    raf = 0;
+    if (disposed || lost || !visible || document.hidden || media.matches) return;
+    if (last) clock += Math.min((now - last) / 1000, 0.1);
+    last = now;
+    draw();
+    raf = requestAnimationFrame(tick);
   };
-  const sync = () => { if (raf) cancelAnimationFrame(raf); raf=0; last=0; if (!lost && !disposed) { if (media.matches) draw(); else if (visible && !document.hidden) raf=requestAnimationFrame(tick); } };
-  const resize = () => { if (!lost) { layout(); draw(); } };
-  const move = (e: PointerEvent) => { const r=scene.getBoundingClientRect(); mouseX=(e.clientX-r.left)/r.width*width; mouseY=(e.clientY-r.top)/r.height*height; };
-  const leave = () => { mouseX=-9999; mouseY=-9999; };
-  const contextLost = (e: Event) => { e.preventDefault(); lost=true; scene.classList.remove('is-ready'); if (raf) cancelAnimationFrame(raf); raf=0; captions(clock,true); };
-  const contextRestored = () => { // Recreate all GL resources by restarting the controller.
-    cleanup(); const restart = startHero(scene); cleanupRestart = restart;
+  const sync = () => {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    last = 0;
+    if (!lost && !disposed) {
+      if (media.matches) draw();
+      else if (visible && !document.hidden) raf = requestAnimationFrame(tick);
+    }
+  };
+  const resize = () => {
+    if (!lost) {
+      layout();
+      draw();
+    }
+  };
+  const move = (e: PointerEvent) => {
+    const r = scene.getBoundingClientRect();
+    mouseX = ((e.clientX - r.left) / r.width) * width;
+    mouseY = ((e.clientY - r.top) / r.height) * height;
+  };
+  const leave = () => {
+    mouseX = -9999;
+    mouseY = -9999;
+  };
+  const contextLost = (e: Event) => {
+    e.preventDefault();
+    lost = true;
+    scene.classList.remove("is-ready");
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    captions(clock, true);
+  };
+  const contextRestored = () => {
+    // Recreate all GL resources by restarting the controller.
+    cleanup();
+    const restart = startHero(scene);
+    cleanupRestart = restart;
   };
   let cleanupRestart: (() => void) | undefined;
-  const observer = new IntersectionObserver(entries => { visible=entries[0].isIntersecting; sync(); }); observer.observe(scene);
-  const ro = new ResizeObserver(resize); ro.observe(scene);
-  media.addEventListener('change',sync); document.addEventListener('visibilitychange',sync); scene.addEventListener('pointermove',move); scene.addEventListener('pointerleave',leave); canvas.addEventListener('webglcontextlost',contextLost); canvas.addEventListener('webglcontextrestored',contextRestored);
-  layout(); draw(); sync();
-  const cleanup = () => { disposed=true; if (raf) cancelAnimationFrame(raf); observer.disconnect(); ro.disconnect(); media.removeEventListener('change',sync); document.removeEventListener('visibilitychange',sync); scene.removeEventListener('pointermove',move); scene.removeEventListener('pointerleave',leave); canvas.removeEventListener('webglcontextlost',contextLost); canvas.removeEventListener('webglcontextrestored',contextRestored); gl.deleteBuffer(buffer); gl.deleteProgram(program); gl.deleteShader(vs); gl.deleteShader(fs); scene.classList.remove('is-ready'); };
-  return () => { cleanupRestart?.(); cleanup(); };
+  const observer = new IntersectionObserver((entries) => {
+    visible = entries[0].isIntersecting;
+    sync();
+  });
+  observer.observe(scene);
+  const ro = new ResizeObserver(resize);
+  ro.observe(scene);
+  media.addEventListener("change", sync);
+  document.addEventListener("visibilitychange", sync);
+  scene.addEventListener("pointermove", move);
+  scene.addEventListener("pointerleave", leave);
+  canvas.addEventListener("webglcontextlost", contextLost);
+  canvas.addEventListener("webglcontextrestored", contextRestored);
+  layout();
+  draw();
+  sync();
+  const cleanup = () => {
+    disposed = true;
+    if (raf) cancelAnimationFrame(raf);
+    observer.disconnect();
+    ro.disconnect();
+    media.removeEventListener("change", sync);
+    document.removeEventListener("visibilitychange", sync);
+    scene.removeEventListener("pointermove", move);
+    scene.removeEventListener("pointerleave", leave);
+    canvas.removeEventListener("webglcontextlost", contextLost);
+    canvas.removeEventListener("webglcontextrestored", contextRestored);
+    gl.deleteBuffer(buffer);
+    gl.deleteProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    scene.classList.remove("is-ready");
+  };
+  return () => {
+    cleanupRestart?.();
+    cleanup();
+  };
 }
