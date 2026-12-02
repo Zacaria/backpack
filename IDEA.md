@@ -1,0 +1,33 @@
+Provide an agent as a service through an mcp, holding custom skills for entrepreneurs, ai users that don't have time to make their own agent.
+
+Compatible with OpenAI Claude Gemini, the user connects through the mcp. The mcp's goal is to provide portable custom skills to the user. It also helps the agent to create those skills, prevents overfitting.
+
+The main value is ease of use. setup the mcp, and your agent learns for what you ask, manages your skills, hones them, keeps them tidy, and is portable accross all the AI ecosystems.
+
+The first use case is to train the agent on the user's writing style. So you'd input your writings in your agent, the agent creates and adjusts writing style and saves the skill in your backpack.
+When the user wants the agent to write things in his name, the agent looks for appropriate skills and uses the on it holds in the backpack. Any feedback at this moment updates the skill.
+
+The Business plan is free for Personal and paid for business. In any way, we need to ensure data privacy even if the skills have to try and not put private data on our infra.
+
+Infra is Cloudfront and Railway if needed
+UI / UX is shadcn and https://motion.dev/ to display nice UI animations
+Stack is Node / React
+
+## Decisions (grill, 2 December 2026)
+
+1. **Backpack stores, the user's agent writes.** Backpack serves and saves skills through MCP; the user's own Claude/ChatGPT/Gemini does the writing. No model cost on our side; source texts and drafts stay in the user's chat.
+2. **Skill updates from feedback: a setting, default auto.** In auto mode the agent shows the tool call and the diff it applies. Confirm-first mode is available.
+3. **Skills are visible and versioned.** Markdown, readable in the agent's chat or in Backpack's UI, GitHub-like editor, full version history.
+4. **Verbatim excerpts: a setting** (UI and MCP tools). Enforcement relies on clear instructions plus the terms of use: we are not responsible for the agent ignoring them; we never train on user data; skills are sent to the AI provider the user connects, under that provider's terms.
+5. **Privacy level at launch:** encryption at rest + HTTPS, no training, honest disclaimer. Zero-knowledge (local MCP + browser decryption) later as an option. Business gets connectors or an on-prem licence.
+6. **Skill shape:** one base "my voice" skill + channel skills ("LinkedIn post", "client email") created when feedback only applies to one context.
+7. **Stage 1 objective (numbers proposed by Hermes):** by 31 January 2027, 10 people (Zacaria included) each have a "my voice" skill and have used it on at least 3 real texts they sent. Stage 2 (public launch, paid Business) targets set once stage 1 is reached.
+8. **Big picture: portable skills for any harness ("dotskills").** "My voice" is only the first use case. Later: any skill (video editing, daily-life workflows) and the user's usual MCP servers (e.g. rtk, context-mode) follow them from one harness to another. Build stage 1 simply, without closing that door.
+9. **Storage format = the open Agent Skills standard** (`SKILL.md` folders, agentskills.io), already read natively by Claude, Codex/ChatGPT and Gemini CLI. That keeps the dotskills path open for free. Installing MCP servers into a local harness will need a local CLI later; a remote MCP cannot write local config.
+10. **Infra:** Cloudflare (Workers, D1, R2), not AWS CloudFront; Railway only if needed.
+
+## Platform facts (checked 2 December 2026)
+
+- Claude: custom remote MCP connectors on web, desktop and mobile.
+- ChatGPT: custom MCP on the web only; full read/write for Business/Enterprise/Edu, read/fetch only for Pro, Plus unclear, not on mobile.
+- Gemini app: custom MCP apps only for personal accounts in the US, in English. Gemini CLI supports MCP anywhere.
