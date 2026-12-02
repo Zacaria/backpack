@@ -4,13 +4,14 @@ Last updated: 2 December 2026
 
 ## Publisher
 
-Bagaj is published by HAVESOMECODE, a SARL (French limited liability company) trading as HaveSomeCode.
+Bagaj is published by HAVESOMECODE, a SARL (French limited liability company) with a share capital of €1,000, trading as HaveSomeCode.
 
 - Registered office: 169 route de Melun, 77610 La Houssaye-en-Brie, France
 - Phone: +33 6 17 07 71 65
 - Email: z@havesomecode.io
 - Registration: RCS Meaux 879 252 336
 - SIRET: 879 252 336 00034
+- VAT number: FR33879252336
 
 ## Publication director
 
