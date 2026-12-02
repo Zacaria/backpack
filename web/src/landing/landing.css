@@ -441,6 +441,15 @@
 .lp .account-band > div:first-child a {
   color: #1f4d3a;
 }
+.lp .account-band .lp-button {
+  background: var(--ink);
+  color: var(--paper) !important;
+  padding: 18px 22px;
+}
+.lp .account-band .lp-button:hover {
+  background: var(--tag);
+  color: var(--ink) !important;
+}
 .lp .lp-footer {
   max-width: var(--max);
   padding: 0 var(--gutter) 35px;
