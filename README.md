@@ -29,4 +29,4 @@ Needs a Cloudflare token with Workers Scripts Write, D1 Write and Account Settin
 npm run deploy            # build, apply D1 migrations, wrangler deploy
 ```
 
-`AUTH_SECRET` is a Worker secret (`wrangler secret put AUTH_SECRET`).
+`AUTH_SECRET` is a Worker secret (`wrangler secret put AUTH_SECRET`). Optional Worker secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` enable Google sign-in when both are set; register `/api/auth/callback/google` on each served origin with Google.

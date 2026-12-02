@@ -8,7 +8,8 @@ One Cloudflare Worker (`worker/index.ts`) with D1 (`DB`) and static assets (`ASS
 
 | Path | Handler |
 | --- | --- |
-| `/api/auth/*` | Better Auth (email + password, session cookie) |
+| `/api/auth/*` | Better Auth (email + password and optional Google sign-in, session cookie) |
+| `/api/auth-providers` | Public provider availability (`{ google: boolean }`) |
 | `/api/*` | JSON API for the web UI (session cookie) |
 | `/.well-known/oauth-*`, `/oauth/*` | OAuth 2.1 authorization server for MCP clients |
 | `/.well-known/openai-apps-challenge` | OpenAI Apps domain verification (GET) |
@@ -61,7 +62,7 @@ Saving: identical text → no new version (`changed: false`). Otherwise version 
 
 Errors: `{ error: "<code>", message: "<readable sentence>" }` with 400/401/404/409/413.
 
-Better Auth endpoints used by the UI: `POST /api/auth/sign-up/email {email,password,name}`, `POST /api/auth/sign-in/email {email,password}`, `POST /api/auth/sign-out`. No e-mail verification in stage 1.
+Better Auth endpoints used by the UI: `POST /api/auth/sign-up/email {email,password,name}`, `POST /api/auth/sign-in/email {email,password}`, `POST /api/auth/sign-in/social` for Google, and `POST /api/auth/sign-out`. Google is enabled only with both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` Worker secrets. Register `https://bagaj.io/api/auth/callback/google` and `https://backpack.chtatar-zacaria.workers.dev/api/auth/callback/google` with Google. A verified Google email links to the existing email/password user. Password sign-up never proves the email, so that first Google link removes the password, the sessions and the AI connection tokens of that user: only the Google owner keeps access. No e-mail verification for password sign-up in stage 1.
 
 ## OAuth for MCP clients
 

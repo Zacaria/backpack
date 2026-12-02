@@ -7,6 +7,8 @@ export type Env = {
   ASSETS: Fetcher;
   APP_ORIGIN: string;
   AUTH_SECRET: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
   OPENAI_APPS_CHALLENGE?: string;
   /** Comma-separated extra origins served with their own OAuth metadata (e.g. the old workers.dev URL). */
   ALT_ORIGINS?: string;
@@ -23,6 +25,8 @@ export default {
         headers: { "content-type": "text/plain" },
       });
     }
+    if (path === "/api/auth-providers" && request.method === "GET")
+      return Response.json({ google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) });
     if (path.startsWith("/api/")) {
       const auth = betterAuth({
         database: env.DB,
@@ -30,6 +34,53 @@ export default {
         secret: env.AUTH_SECRET,
         trustedOrigins: [env.APP_ORIGIN],
         emailAndPassword: { enabled: true, requireEmailVerification: false, minPasswordLength: 8 },
+        account: {
+          accountLinking: {
+            enabled: true,
+            trustedProviders: ["google"],
+            requireLocalEmailVerified: false,
+          },
+        },
+        user: {
+          validateUserInfo: ({ user, source }) => {
+            if (source.oauth?.providerId === "google" && user.emailVerified !== true)
+              return { error: "google_email_not_verified" };
+          },
+        },
+        databaseHooks: {
+          account: {
+            create: {
+              // Password sign-up never proves the email. When Google proves it for an existing
+              // unverified user, whoever set that password may not own the address: drop the
+              // password, the sessions and the AI connections, so only the Google owner keeps access.
+              after: async (account) => {
+                if (account.providerId !== "google") return;
+                const owner = await env.DB.prepare("SELECT emailVerified FROM user WHERE id = ?")
+                  .bind(account.userId)
+                  .first<{ emailVerified: number }>();
+                if (!owner || owner.emailVerified) return;
+                await env.DB.batch([
+                  env.DB.prepare(
+                    "DELETE FROM account WHERE userId = ? AND providerId = 'credential'",
+                  ).bind(account.userId),
+                  env.DB.prepare("DELETE FROM session WHERE userId = ?").bind(account.userId),
+                  env.DB.prepare("DELETE FROM oauth_tokens WHERE userId = ?").bind(account.userId),
+                ]);
+              },
+            },
+          },
+        },
+        ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+          ? {
+              socialProviders: {
+                google: {
+                  clientId: env.GOOGLE_CLIENT_ID,
+                  clientSecret: env.GOOGLE_CLIENT_SECRET,
+                  prompt: "select_account" as const,
+                },
+              },
+            }
+          : {}),
         advanced: { useSecureCookies: new URL(env.APP_ORIGIN).protocol === "https:" },
       });
       if (path.startsWith("/api/auth/")) return auth.handler(request);
