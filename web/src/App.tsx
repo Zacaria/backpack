@@ -39,7 +39,7 @@ import {
 } from "@/lib/api";
 import { Badge, Button, Card, Input, Textarea } from "@/components/ui/primitives";
 import { DiffView } from "@/components/DiffView";
-import { CopyBlock, Landing } from "@/Landing";
+import { CopyBlock, InstallPicker, Landing } from "@/Landing";
 import { setupPrompt } from "@/landing/install";
 
 type AuthState = {
@@ -773,31 +773,9 @@ function Connect() {
         <CopyBlock text={setupPrompt} />
       </div>
       <div className="connect-section">
-        <div className="eyebrow">01 / Claude</div>
-        <h2>Connect with Claude</h2>
-        <ol className="steps">
-          <li>Open claude.ai → Settings → Connectors.</li>
-          <li>Click “Add custom connector”.</li>
-          <li>Name it Bagaj and paste the URL.</li>
-          <li>Click “Connect”, sign in to Bagaj and approve.</li>
-          <li>
-            In a new chat, check Bagaj is on in the tools menu, then send:{" "}
-            <blockquote>Here are 3 texts I wrote. Build my voice skill in Bagaj.</blockquote>
-            Follow with your texts.
-          </li>
-        </ol>
-      </div>
-      <div className="other-connect">
-        <div>
-          <div className="eyebrow">02 / ChatGPT</div>
-          <h2>ChatGPT</h2>
-          <p>On the web, open Settings → Apps &amp; Connectors and enable developer mode.</p>
-        </div>
-        <div>
-          <div className="eyebrow">03 / Gemini CLI</div>
-          <h2>Gemini CLI</h2>
-          <code>gemini mcp add --scope user --transport http bagaj {url}</code>
-        </div>
+        <div className="eyebrow">Step by step</div>
+        <h2>Pick your tool</h2>
+        <InstallPicker />
       </div>
     </>
   );
