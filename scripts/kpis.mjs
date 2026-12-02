@@ -27,7 +27,7 @@ const api = async (path, init = {}) => {
   return JSON.parse(text);
 };
 
-const now = new Date(Math.floor(Date.now() / 3600000) * 3600000);
+const now = new Date(Math.floor(Date.now() / 60000) * 60000);
 const periods = [
   { start: new Date(now - 7 * DAY), end: now },
   { start: new Date(now - 14 * DAY), end: new Date(now - 7 * DAY) },
