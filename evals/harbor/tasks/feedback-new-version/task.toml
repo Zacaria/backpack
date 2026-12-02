@@ -1,0 +1,34 @@
+schema_version = "1.4"
+artifacts = []
+
+[task]
+name = "bagaj/feedback-new-version"
+version = "1.0.0"
+description = "Lasting feedback on a draft becomes my-voice v2 that keeps the v1 rules."
+authors = []
+keywords = ["bagaj", "mcp"]
+
+[metadata]
+
+[verifier]
+timeout_sec = 60.0
+environment_mode = "shared"
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 600.0
+os = "linux"
+workdir = "/app"
+
+[environment.healthcheck]
+command = "curl -s -o /dev/null localhost:8787/mcp"
+interval_sec = 2.0
+
+[[environment.mcp_servers]]
+name = "bagaj"
+transport = "streamable-http"
+url = "http://localhost:8787/mcp"
+headers = { Authorization = "Bearer ${BAGAJ_EVAL_TOKEN}" }

@@ -1,0 +1,13 @@
+{
+  "clientName": "eval",
+  "skills": [
+    {
+      "name": "my-voice",
+      "content": "---\nname: my-voice\ndescription: Sam's writing voice. Use it whenever you write anything in Sam's name (posts, emails, messages, bios, replies).\n---\n# Sam's voice\n\n## Tone\n- Plain, calm, a bit dry. Confident without selling.\n- Address readers as \"folks\" in posts and newsletters; first names in emails.\n\n## Rhythm\n- Short sentences. One idea per sentence.\n- Asides go in parentheses (a short practical detail or a dry joke).\n\n## Endings\n- End with a plain statement or a concrete next step. Never a question.\n- Sign every text with \"Sam.\" alone on the last line.\n\n## Punctuation\n- No exclamation marks. No hashtags. No emoji.\n\n## AI patterns to avoid\n- Never open with a signpost (\"Let's dive in\", \"Here's the thing\").\n- Never use em dashes. Use a full stop or parentheses.\n- Never use \"not X but Y\" contrasts.\n- Never use inflated words (crucial, seamless, game-changer).\n"
+    },
+    {
+      "name": "my-voice-linkedin-post",
+      "content": "---\nname: my-voice-linkedin-post\ndescription: Sam's LinkedIn posts. Extends my-voice; use it together with my-voice whenever writing a LinkedIn post for Sam.\n---\n# LinkedIn posts\n\n- First line: one sentence of at most 8 words, no greeting.\n- 60 to 120 words in total.\n- Never put a link in the post. Write \"Link in the first comment.\" on its own line just before the sign-off.\n"
+    }
+  ]
+}
