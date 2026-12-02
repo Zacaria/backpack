@@ -51,7 +51,7 @@ export function makeServer(env: Env, userId: string) {
     "save_skill",
     {
       description:
-        "Save lasting voice preferences as a tidy SKILL.md. Follow update mode and show the returned diff to the user.",
+        "Save a skill as a full SKILL.md text (front matter name + description, then Markdown). Use it to create `my-voice` from the user's texts and to record lasting preferences from their feedback. Follow the update mode from get_settings. After saving, show the user the returned diff in a diff code block, with the new version number and the returned url.",
       inputSchema: z
         .object({ name: z.string(), content: z.string(), note: z.string().optional() })
         .strict(),
@@ -69,7 +69,8 @@ export function makeServer(env: Env, userId: string) {
         const text = saved.changed
           ? `Saved ${name} v${saved.version}.\n\n\`\`\`diff\n${saved.diff}\`\`\`\n\nShow this diff to the user, with the version number and this link: ${url}`
           : `No change: ${name} stays at v${saved.version}. ${url}`;
-        return result(saved, text);
+        // Some clients (Claude Code) show only structuredContent to the model, so it carries the link and the rule too.
+        return result({ ...saved, url, message: text }, text);
       } catch (e) {
         return {
           isError: true,
