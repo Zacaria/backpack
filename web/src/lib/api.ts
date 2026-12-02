@@ -36,8 +36,14 @@ export class ApiError extends Error {
     super(message);
   }
 }
-async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+async function request<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  init: RequestInit = {},
+): Promise<T> {
   const response = await fetch(path, {
+    ...init,
     method,
     credentials: "include",
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
@@ -69,7 +75,9 @@ export const api = {
     request<unknown>("/api/auth/sign-in/email", "POST", { email, password }),
   signUp: (email: string, password: string, name: string) =>
     request<unknown>("/api/auth/sign-up/email", "POST", { email, password, name }),
-  signOut: () => request<unknown>("/api/auth/sign-out", "POST"),
+  // Better Auth refuses a POST without a JSON body (415). keepalive lets the sign-out finish
+  // even if the user navigates away right after clicking.
+  signOut: () => request<unknown>("/api/auth/sign-out", "POST", {}, { keepalive: true }),
   skills: () => request<{ skills: SkillSummary[] }>("/api/skills"),
   skill: (name: string) => request<{ skill: Skill }>(skillPath(name)),
   saveSkill: (name: string, content: string, note?: string) =>
