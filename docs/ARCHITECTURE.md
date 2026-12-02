@@ -11,10 +11,13 @@ One Cloudflare Worker (`worker/index.ts`) with D1 (`DB`) and static assets (`ASS
 | `/api/auth/*` | Better Auth (email + password, session cookie) |
 | `/api/*` | JSON API for the web UI (session cookie) |
 | `/.well-known/oauth-*`, `/oauth/*` | OAuth 2.1 authorization server for MCP clients |
+| `/.well-known/openai-apps-challenge` | OpenAI Apps domain verification (GET) |
 | `/mcp` | MCP server, Streamable HTTP, stateless JSON responses, Bearer token |
+| `/privacy`, `/terms`, `/support` | static legal HTML generated from `docs/legal` |
 | everything else | the React SPA |
 
 Preview: `https://backpack.chtatar-zacaria.workers.dev` (`APP_ORIGIN`). Secret: `AUTH_SECRET` (`wrangler secret put AUTH_SECRET`; `.dev.vars` locally).
+Set the domain verification value with `wrangler secret put OPENAI_APPS_CHALLENGE` or as a var at upload time.
 
 ## Data (D1, `worker/migrations`)
 
@@ -77,10 +80,10 @@ Same shape as Calmly's tutor connector (`~/repos/remix-of-ai-simplified/workers/
 
 | Tool | Annotations | Input | Result |
 | --- | --- | --- | --- |
-| `list_skills` | readOnlyHint | — | skills (name, description, version) + settings |
-| `get_skill` | readOnlyHint | `{ name, version? }` | the full `SKILL.md` text and its version |
-| `save_skill` | destructiveHint false, idempotentHint false | `{ name, content, note }` | version, `changed`, and the diff as a ```diff block, plus the skill's web URL |
-| `get_settings` | readOnlyHint | — | `updateMode`, `excerpts`, and what each means |
+| `list_skills` (List skills) | readOnly true, destructive false, idempotent true, openWorld false | — | skills (name, description, version) + settings |
+| `get_skill` (Read a skill) | readOnly true, destructive false, idempotent true, openWorld false | `{ name, version? }` | the full `SKILL.md` text and its version |
+| `save_skill` (Save a skill) | readOnly false, destructive false, idempotent false, openWorld false | `{ name, content, note? }` | version, `changed`, and the diff as a ```diff block, plus the skill's web URL; adds a version unless text is identical |
+| `get_settings` (Get skill settings) | readOnly true, destructive false, idempotent true, openWorld false | — | `updateMode`, `excerpts`, and what each means |
 
 Each tool returns readable `text` content and `structuredContent`.
 

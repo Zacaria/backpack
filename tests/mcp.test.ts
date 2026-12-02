@@ -54,17 +54,42 @@ test("OAuth PKCE, MCP tools and rotating refresh", async (t) => {
     clientInfo: { name: "test", version: "1" },
   });
   assert.match(init.result.instructions, /Before writing/);
-  assert.equal((await rpc("tools/list", {})).result.tools.length, 4);
+  const tools = (await rpc("tools/list", {})).result.tools;
+  const read = {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  };
+  const write = { ...read, readOnlyHint: false, idempotentHint: false };
+  assert.deepEqual(tools.map((tool: any) => [tool.name, tool.title, tool.annotations]).sort(), [
+    ["get_settings", "Get skill settings", read],
+    ["get_skill", "Read a skill", read],
+    ["list_skills", "List skills", read],
+    ["save_skill", "Save a skill", write],
+  ]);
   const content = (s: string) => `---\nname: my-voice\ndescription: Writing voice\n---\n${s}\n`;
   for (const s of ["first", "second"]) {
     const r = await rpc("tools/call", {
       name: "save_skill",
       arguments: { name: "my-voice", content: content(s) },
     });
+    assert.equal("updatedAt" in r.result.structuredContent.skill, false);
+    assert.equal("createdAt" in r.result.structuredContent.skill, false);
     if (s === "second") {
       assert.match(r.result.content[0].text, /```diff/);
       assert.match(r.result.content[0].text, /v2/);
     }
+  }
+  const listed = (await rpc("tools/call", { name: "list_skills", arguments: {} })).result
+    .structuredContent.skills;
+  assert.equal(listed.length, 1);
+  assert.deepEqual(Object.keys(listed[0]).sort(), ["description", "name", "version"]);
+  for (const version of [undefined, 1]) {
+    const skill = (
+      await rpc("tools/call", { name: "get_skill", arguments: { name: "my-voice", version } })
+    ).result.structuredContent.skill;
+    assert.deepEqual(Object.keys(skill).sort(), ["content", "description", "name", "version"]);
   }
   assert.match(
     (await rpc("tools/call", { name: "get_skill", arguments: { name: "my-voice" } })).result

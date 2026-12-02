@@ -181,6 +181,15 @@ function AuthCard({ onSuccess }: { onSuccess: () => void }) {
     </Card>
   );
 }
+function LegalFooter() {
+  return (
+    <footer className="legal-footer">
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/support">Support</a>
+    </footer>
+  );
+}
 function Home() {
   const { user, loading, error } = useContext(Auth);
   const navigate = useNavigate();
@@ -213,6 +222,7 @@ function Home() {
             <AuthCard onSuccess={() => navigate(destination, { replace: true })} />
           </div>
         </div>
+        <LegalFooter />
       </div>
     </Page>
   );
@@ -265,6 +275,7 @@ function Shell({ children }: { children: ReactNode }) {
       <main className="container">
         <ErrorLine error={signoutError} />
         <Page>{children}</Page>
+        <LegalFooter />
       </main>
     </>
   );

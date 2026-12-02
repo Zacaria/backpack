@@ -2,10 +2,23 @@ import { betterAuth } from "better-auth";
 import { handleApi } from "./api";
 import { handleOAuth } from "./oauth";
 
-export type Env = { DB: D1Database; ASSETS: Fetcher; APP_ORIGIN: string; AUTH_SECRET: string };
+export type Env = {
+  DB: D1Database;
+  ASSETS: Fetcher;
+  APP_ORIGIN: string;
+  AUTH_SECRET: string;
+  OPENAI_APPS_CHALLENGE?: string;
+};
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const path = new URL(request.url).pathname;
+    if (path === "/.well-known/openai-apps-challenge") {
+      if ((request.method !== "GET" && request.method !== "HEAD") || !env.OPENAI_APPS_CHALLENGE)
+        return new Response(null, { status: 404 });
+      return new Response(request.method === "HEAD" ? null : env.OPENAI_APPS_CHALLENGE, {
+        headers: { "content-type": "text/plain" },
+      });
+    }
     if (path.startsWith("/api/")) {
       const auth = betterAuth({
         database: env.DB,
