@@ -92,13 +92,25 @@ function ErrorLine({ error }: { error: string }) {
     </p>
   ) : null;
 }
-function AuthCard({ onSuccess }: { onSuccess: () => void }) {
+function AuthCard({ onSuccess, callbackURL }: { onSuccess: () => void; callbackURL: string }) {
   const [mode, setMode] = useState<"up" | "in">("up");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [google, setGoogle] = useState(false);
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const oauthError = params.has("error") ? "Google sign-in failed. Please try again." : "";
+  params.delete("error");
+  const errorCallbackURL = location.pathname + (params.size ? `?${params}` : "");
+  useEffect(() => {
+    api
+      .authProviders()
+      .then((providers) => setGoogle(providers.google))
+      .catch(() => setGoogle(false));
+  }, []);
   const { refresh } = useContext(Auth);
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -139,6 +151,48 @@ function AuthCard({ onSuccess }: { onSuccess: () => void }) {
           Sign in
         </button>
       </div>
+      {google && (
+        <>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError("");
+              try {
+                await api.googleSignIn(callbackURL, errorCallbackURL);
+              } catch (e) {
+                setError(message(e));
+                setBusy(false);
+              }
+            }}
+          >
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+              <path
+                fill="#4285F4"
+                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.19 3.32v2.77h3.56c2.08-1.92 3.27-4.75 3.27-8.1Z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 23c2.97 0 5.46-.98 7.28-2.65l-3.56-2.77c-.98.66-2.23 1.06-3.72 1.06-2.87 0-5.3-1.94-6.17-4.54H2.15v2.84A11 11 0 0 0 12 23Z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.83 14.1A6.6 6.6 0 0 1 5.48 12c0-.73.13-1.44.35-2.1V7.06H2.15a11 11 0 0 0 0 9.88l3.68-2.84Z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 5.36c1.62 0 3.06.56 4.2 1.64l3.15-3.15A10.58 10.58 0 0 0 12 1a11 11 0 0 0-9.85 6.06L5.83 9.9C6.7 7.3 9.13 5.36 12 5.36Z"
+              />
+            </svg>
+            Continue with Google
+          </Button>
+          <div className="auth-divider">
+            <span>or</span>
+          </div>
+        </>
+      )}
       <form onSubmit={submit} className="form-stack">
         {mode === "up" && (
           <label>
@@ -172,7 +226,7 @@ function AuthCard({ onSuccess }: { onSuccess: () => void }) {
             required
           />
         </label>
-        <ErrorLine error={error} />
+        <ErrorLine error={error || oauthError} />
         <Button disabled={busy}>
           {busy ? "Please wait…" : mode === "up" ? "Create account" : "Sign in"}{" "}
           <ArrowRight size={16} />
@@ -219,7 +273,10 @@ function Home() {
           </div>
           <div>
             <ErrorLine error={error} />
-            <AuthCard onSuccess={() => navigate(destination, { replace: true })} />
+            <AuthCard
+              callbackURL={destination}
+              onSuccess={() => navigate(destination, { replace: true })}
+            />
           </div>
         </div>
         <LegalFooter />
@@ -309,8 +366,7 @@ function Skills() {
           <div className="empty-mark">✳</div>
           <h2>No skills yet.</h2>
           <p>
-            Connect Bagaj to your AI, then send it 3 texts you wrote and ask it to build your
-            voice.
+            Connect Bagaj to your AI, then send it 3 texts you wrote and ask it to build your voice.
           </p>
           <Link className="button button-primary" to="/connect">
             Connect your AI <ArrowRight size={16} />
@@ -867,6 +923,9 @@ function SettingsPage() {
 function Authorize() {
   const { user, loading, error: authError, refresh } = useContext(Auth);
   const location = useLocation();
+  const consentParams = new URLSearchParams(location.search);
+  consentParams.delete("error");
+  const consentCallback = location.pathname + (consentParams.size ? `?${consentParams}` : "");
   const [request, setRequest] = useState<{ clientName: string; redirectUri: string } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -912,7 +971,7 @@ function Authorize() {
               <p className="muted">Use your Bagaj account to connect.</p>
             </div>
             <ErrorLine error={authError} />
-            <AuthCard onSuccess={() => void refresh()} />
+            <AuthCard callbackURL={consentCallback} onSuccess={() => void refresh()} />
           </>
         ) : (
           <Card className="consent-card">

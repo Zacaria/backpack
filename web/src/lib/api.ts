@@ -56,6 +56,15 @@ async function request<T>(path: string, method = "GET", body?: unknown): Promise
 const skillPath = (name: string) => `/api/skills/${encodeURIComponent(name)}`;
 export const api = {
   me: () => request<{ user: User }>("/api/me"),
+  authProviders: () => request<{ google: boolean }>("/api/auth-providers"),
+  googleSignIn: async (callbackURL: string, errorCallbackURL: string) => {
+    const data = await request<{ url: string }>("/api/auth/sign-in/social", "POST", {
+      provider: "google",
+      callbackURL,
+      errorCallbackURL,
+    });
+    window.location.href = data.url;
+  },
   signIn: (email: string, password: string) =>
     request<unknown>("/api/auth/sign-in/email", "POST", { email, password }),
   signUp: (email: string, password: string, name: string) =>
