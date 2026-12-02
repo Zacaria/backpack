@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Copy } from "lucide-react";
+import { useNavigate } from "react-router";
 import { api } from "./lib/api";
 import { Hero } from "./landing/Hero";
 import { How } from "./landing/How";
@@ -188,12 +189,15 @@ export function Landing({
   error,
   footer,
   next,
+  signedIn,
 }: {
   authCard: (mode: Mode) => ReactNode;
   error: string;
   footer: ReactNode;
   next: boolean;
+  signedIn: boolean;
 }) {
+  const navigate = useNavigate();
   const [plusAvailable, setPlusAvailable] = useState(false);
   useEffect(() => {
     void api
@@ -214,6 +218,8 @@ export function Landing({
   useEffect(() => {
     if (next) document.getElementById("account")?.scrollIntoView();
   }, [next]);
+  const openSkills = () => navigate("/skills");
+  const create = () => (signedIn ? openSkills() : goAccount("up", true));
   function goAccount(target: Mode, focus = false) {
     focusAccount.current = focus;
     setMode(target);
@@ -237,16 +243,24 @@ export function Landing({
           <a className="lp-nav-link" href="#pricing">
             Pricing
           </a>
-          <button className="lp-signin" onClick={() => goAccount("in")}>
-            Sign in
-          </button>
-          <button className="lp-button" onClick={() => goAccount("up", true)}>
-            Create account
-          </button>
+          {signedIn ? (
+            <button className="lp-button" onClick={openSkills}>
+              Open my skills
+            </button>
+          ) : (
+            <>
+              <button className="lp-signin" onClick={() => goAccount("in")}>
+                Sign in
+              </button>
+              <button className="lp-button" onClick={() => goAccount("up", true)}>
+                Create account
+              </button>
+            </>
+          )}
         </nav>
       </header>
       <main>
-        <Hero onCreate={() => goAccount("up", true)} />
+        <Hero action={signedIn ? "Open my skills" : "Create your account"} onAction={create} />
         <How />
         <section id="install" className="lp-section install-section">
           <div className="lp-kicker">02 — INSTALL</div>
@@ -306,8 +320,8 @@ export function Landing({
                   {plan.line && <p className="price-line">{plan.line}</p>}
                   {plan.limits && <p className="price-limits">{plan.limits}</p>}
                   {plan.action.create ? (
-                    <button className="lp-button" onClick={() => goAccount("up", true)}>
-                      {plan.action.label} <span>↗</span>
+                    <button className="lp-button" onClick={create}>
+                      {signedIn ? "Open my skills" : plan.action.label} <span>↗</span>
                     </button>
                   ) : plan.action.href ? (
                     <a className="lp-button" href={plan.action.href}>
@@ -340,7 +354,13 @@ export function Landing({
                 {error}
               </p>
             )}
-            <div key={authKey}>{authCard(mode)}</div>
+            {signedIn ? (
+              <button className="lp-button" onClick={openSkills}>
+                Open my skills <span>↗</span>
+              </button>
+            ) : (
+              <div key={authKey}>{authCard(mode)}</div>
+            )}
           </div>
         </section>
       </main>

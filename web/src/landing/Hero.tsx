@@ -17,7 +17,7 @@ const rules = skillV2
   .filter((line) => line.startsWith("- "))
   .map((line) => line.slice(2));
 
-export function Hero({ onCreate }: { onCreate: () => void }) {
+export function Hero({ action, onAction }: { action: string; onAction: () => void }) {
   const scene = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let dispose: (() => void) | undefined;
@@ -61,8 +61,8 @@ export function Hero({ onCreate }: { onCreate: () => void }) {
             the next.
           </p>
           <div className="hero__actions">
-            <button type="button" onClick={onCreate}>
-              Create your account <span aria-hidden="true">↗</span>
+            <button type="button" onClick={onAction}>
+              {action} <span aria-hidden="true">↗</span>
             </button>
             <a href="#install">Install in your AI ↓</a>
           </div>
