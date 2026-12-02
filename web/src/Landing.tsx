@@ -192,7 +192,8 @@ export function Landing({
     <div className="landing">
       <header id="nav" className="landing-nav">
         <a href="#" className="wordmark">
-          Bagaj<span>.</span>
+          <img className="wordmark-mark" src="/brand/bagaj-mark.svg" alt="" />
+          Bagaj
         </a>
         <nav aria-label="Main navigation">
           <a className="landing-nav-link" href="#how">
