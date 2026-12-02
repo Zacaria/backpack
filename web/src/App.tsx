@@ -865,7 +865,9 @@ function SettingsPage() {
         ) : (
           <p className="muted">Loading plan…</p>
         )}
-        <a href="/#pricing">See plans</a>
+        <a className="plan-link" href="/#pricing">
+          See plans
+        </a>
       </section>
       {settings && (
         <>

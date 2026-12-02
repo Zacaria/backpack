@@ -498,7 +498,9 @@ pre {
   list-style: decimal;
   padding-left: 22px;
 }
-.markdown a {
+.markdown a,
+.error a,
+.plan-link {
   color: #1f4d3a;
   text-decoration: underline;
 }
