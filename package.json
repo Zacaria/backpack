@@ -14,7 +14,8 @@
     "db:migrate:remote": "wrangler d1 migrations apply backpack --remote",
     "worker:dev": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler d1 migrations apply backpack --remote && wrangler deploy",
-    "format": "prettier --write worker tests web index.html vite.config.ts"
+    "format": "prettier --write worker tests web index.html vite.config.ts",
+    "plugin:zip": "node scripts/build-plugin.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

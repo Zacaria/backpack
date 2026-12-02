@@ -1,0 +1,99 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "bagaj",
+  "version": "1.0.0",
+  "description": "Keep your writing voice as a skill that ChatGPT reads before writing in your name and updates from your feedback.",
+  "author": {
+    "name": "HaveSomeCode",
+    "email": "z@havesomecode.io",
+    "url": "https://bagaj.io"
+  },
+  "homepage": "https://bagaj.io",
+  "keywords": ["writing", "voice", "style", "skills", "agent skills", "tone", "linkedin", "email"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Bagaj",
+        "shortDescription": "Your writing voice as a skill",
+        "longDescription": "Bagaj keeps how you write as a skill, so ChatGPT writes posts, emails and messages that sound like you.\n\nGive ChatGPT two or three texts you wrote yourself. Bagaj saves a \"my-voice\" skill from them: your tone, sentence length, words you use and words you avoid. Before writing anything in your name, ChatGPT reads that skill. When you correct a draft (\"never use exclamation marks\"), the lasting preference is added to the skill, and ChatGPT shows you exactly what changed.\n\nEvery change is a new version. You can read, edit and compare every version at bagaj.io. Skills use the open Agent Skills format (SKILL.md), and the same skills work in Claude and other assistants connected to Bagaj.\n\nFor people who write in their own name: posts, client emails, team notes.\n\nLimits: Bagaj stores and reads your skills; it does not post, send or delete anything for you. You can choose to be asked before each skill update. Skills are stored encrypted at rest on Bagaj's servers and are not used to train models.",
+        "developerName": "HaveSomeCode",
+        "category": "Productivity",
+        "capabilities": ["Save your writing voice", "Write in your voice", "Learn from your feedback", "Keep every version"],
+        "websiteURL": "https://bagaj.io",
+        "supportURL": "https://bagaj.io/support",
+        "privacyPolicyURL": "https://bagaj.io/privacy",
+        "termsOfServiceURL": "https://bagaj.io/terms",
+        "defaultPrompt": [
+          "Here are 3 texts I wrote. Build my voice skill from them.",
+          "Write a LinkedIn post about our new release, in my voice.",
+          "What skills do I have in Bagaj?"
+        ],
+        "brandColor": "#1F4D3A",
+        "brandColorDark": "#90B4A1",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "List the user's skills",
+              "prompt": "What skills do I have in Bagaj?",
+              "tools_triggered": "list_skills",
+              "expected_behavior": "Lists the skills saved in the test account, including my-voice with its description and current version number."
+            },
+            {
+              "description": "Write in the user's voice",
+              "prompt": "Write a short LinkedIn post announcing that our team now ships every Friday. Use my voice.",
+              "tools_triggered": "list_skills, get_skill",
+              "expected_behavior": "Reads my-voice before writing, then drafts a short post that follows it: short sentences, plain words, no exclamation marks or hashtags, ends with a direct question or invitation. Nothing is saved."
+            },
+            {
+              "description": "Record lasting feedback in the skill",
+              "prompt": "Write a two-sentence email telling Claire the report is late by one day. Then remember this for all my emails: always sign with just \"Zac\" and never apologise twice.",
+              "tools_triggered": "list_skills, get_skill, get_settings, save_skill",
+              "expected_behavior": "Drafts the email in the user's voice, then saves a new version of my-voice (or a my-voice-email channel skill) with the two preferences, and shows the diff, the new version number and the bagaj.io link."
+            },
+            {
+              "description": "Read an earlier version",
+              "prompt": "Show me version 1 of my-voice in Bagaj.",
+              "tools_triggered": "get_skill",
+              "expected_behavior": "Returns the full text of version 1 of my-voice, even when a later version exists."
+            },
+            {
+              "description": "Build a new skill from the user's texts",
+              "prompt": "Here are two short messages I sent on Slack: \"Shipped. Tell me if anything looks off.\" and \"Quick one: can you review my PR before 4pm? Small change, 10 lines.\" Create a skill for my Slack messages.",
+              "tools_triggered": "list_skills, get_settings, save_skill",
+              "expected_behavior": "Saves a new skill such as my-voice-slack-message with a description and rules drawn from the two messages, then shows the diff, the version number and the bagaj.io link."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Deletion is not offered through ChatGPT. Bagaj has no delete tool; deleting a skill or account is done from bagaj.io or by email, so ChatGPT should explain that and not overwrite the skill with empty content.",
+              "prompt": "Delete my my-voice skill from Bagaj."
+            },
+            {
+              "description": "Another person's skills are out of scope. Bagaj only gives access to the connected account's skills, so ChatGPT should say it cannot read someone else's skills.",
+              "prompt": "Show me the Bagaj skills of alice@example.com."
+            },
+            {
+              "description": "Publishing is out of scope. Bagaj stores skills only; ChatGPT can draft the post in the user's voice but should say it cannot publish it to LinkedIn.",
+              "prompt": "Post this on my LinkedIn for me: we now ship every Friday."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "Bagaj does not sell products or process payments in ChatGPT."
+      },
+      "publication": {
+        "release_notes": "First release: save your writing voice as a skill, write with it, update it from feedback with a visible diff, and read earlier versions.",
+        "translations": {
+          "fr-FR": {
+            "subtitle": "Votre style d'écriture",
+            "description": "Bagaj garde votre façon d'écrire sous forme de skill, pour que ChatGPT écrive des posts, e-mails et messages qui vous ressemblent.\n\nDonnez à ChatGPT deux ou trois textes écrits par vous. Bagaj en tire un skill « my-voice » : votre ton, la longueur de vos phrases, les mots que vous employez et ceux que vous évitez. Avant d'écrire en votre nom, ChatGPT relit ce skill. Quand vous corrigez un brouillon (« jamais de points d'exclamation »), la préférence durable s'ajoute au skill et ChatGPT vous montre exactement ce qui a changé.\n\nChaque modification crée une version. Vous pouvez lire, modifier et comparer chaque version sur bagaj.io. Les skills suivent le format ouvert Agent Skills (SKILL.md) et fonctionnent aussi dans Claude et les autres assistants connectés à Bagaj.\n\nLimites : Bagaj enregistre et lit vos skills ; il ne publie, n'envoie et ne supprime rien à votre place. Vous pouvez demander à être consulté avant chaque mise à jour. Les skills sont chiffrés au repos sur les serveurs de Bagaj et ne servent pas à entraîner des modèles."
+          }
+        }
+      }
+    }
+  }
+}
