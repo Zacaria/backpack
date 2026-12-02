@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Copy } from "lucide-react";
+import { api } from "./lib/api";
 import { Hero } from "./landing/Hero";
 import { How } from "./landing/How";
 import { installTools } from "./landing/install";
@@ -188,6 +189,13 @@ export function Landing({
   footer: ReactNode;
   next: boolean;
 }) {
+  const [plusAvailable, setPlusAvailable] = useState(false);
+  useEffect(() => {
+    void api
+      .plus()
+      .then((result) => setPlusAvailable(result.available))
+      .catch(() => {});
+  }, []);
   const [mode, setMode] = useState<Mode>(next ? "in" : "up");
   const [authKey, setAuthKey] = useState(0);
   const focusAccount = useRef(false);
@@ -271,30 +279,36 @@ export function Landing({
           <div className="lp-kicker">04 — PRICING</div>
           <h2>{pricingTitle}</h2>
           <div className="price-grid">
-            {plans.map((plan) => (
-              <div key={plan.name} className={`price-card${plan.action.soon ? " soon" : ""}`}>
-                <div className="lp-kicker">{plan.name}</div>
-                <h3>
-                  {plan.price}
-                  {plan.per && <small>{plan.per}</small>}
-                </h3>
-                {plan.line && <p className="price-line">{plan.line}</p>}
-                {plan.limits && <p className="price-limits">{plan.limits}</p>}
-                {plan.action.create ? (
-                  <button className="lp-button" onClick={() => goAccount("up", true)}>
-                    {plan.action.label} <span>↗</span>
-                  </button>
-                ) : plan.action.href ? (
-                  <a className="lp-button" href={plan.action.href}>
-                    {plan.action.label} <span>↗</span>
-                  </a>
-                ) : (
-                  <button className="lp-button" disabled>
-                    {plan.action.label}
-                  </button>
-                )}
-              </div>
-            ))}
+            {plans.map((original) => {
+              const plan =
+                original.name === "Plus" && plusAvailable
+                  ? { ...original, action: { label: "Get Plus", href: "/settings#plan" } }
+                  : original;
+              return (
+                <div key={plan.name} className={`price-card${plan.action.soon ? " soon" : ""}`}>
+                  <div className="lp-kicker">{plan.name}</div>
+                  <h3>
+                    {plan.price}
+                    {plan.per && <small>{plan.per}</small>}
+                  </h3>
+                  {plan.line && <p className="price-line">{plan.line}</p>}
+                  {plan.limits && <p className="price-limits">{plan.limits}</p>}
+                  {plan.action.create ? (
+                    <button className="lp-button" onClick={() => goAccount("up", true)}>
+                      {plan.action.label} <span>↗</span>
+                    </button>
+                  ) : plan.action.href ? (
+                    <a className="lp-button" href={plan.action.href}>
+                      {plan.action.label} <span>↗</span>
+                    </a>
+                  ) : (
+                    <button className="lp-button" disabled>
+                      {plan.action.label}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
           <p className="price-note">
             {pricingNote} <a href="/terms">Terms</a>

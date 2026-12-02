@@ -30,13 +30,19 @@ Set the domain verification value with `wrangler secret put OPENAI_APPS_CHALLENG
 
 Times are epoch milliseconds.
 
+## Billing
+
+Plus uses Stripe with optional `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`; both are required to enable billing. `PLUS_TESTERS` optionally restricts checkout to a comma-separated email allowlist and hides public availability. The `subscriptions` table stores subscription status, period and withdrawal timestamps, and the latest Stripe event timestamp. Stripe API requests pin version `2024-06-20`.
+
+`GET /api/plus` reports public availability. Authenticated `GET /api/usage` includes billing status; `POST /api/billing/checkout`, `/sync`, `/cancel`, `/resume`, and `/withdraw` manage a subscription. `POST /api/stripe/webhook` verifies Stripe signatures and handles `checkout.session.completed` and `customer.subscription.created`, `.updated`, and `.deleted` events.
+
 ## Skill format
 
 A skill is one Agent Skills `SKILL.md` text (agentskills.io): YAML front matter with `name` and `description`, then Markdown instructions.
 
 - `name`: lowercase letters, digits and single hyphens, 1–64 chars, must equal the skill name the caller saves under.
 - `description`: 1–1024 chars, says when to use the skill.
-- Whole text ≤ 64 KB per skill. Current versions count toward the [plan limits](../worker/plans.ts): Free 25 skills and 150,000 characters (Unicode code points); Plus 100 skills and 1,000,000. Version history is free. A save past a limit answers 409 `limit_reached` with a message naming the limit and linking to https://bagaj.io/#pricing; a save that does not grow a skill is always accepted. Usage: `GET /api/usage` (`{ plan, skills, characters, limits }`) and the `usage` field of MCP `list_skills`.
+- Whole text ≤ 64 KB per skill. Current versions count toward the [plan limits](../worker/plans.ts): Free 25 skills and 150,000 characters (Unicode code points); Plus 100 skills and 1,000,000. Version history is free. A save past a limit answers 409 `limit_reached` with a message naming the limit and linking to https://bagaj.io/settings#plan in the web UI; a save that does not grow a skill is always accepted. Usage: `GET /api/usage` (`{ plan, skills, characters, limits }`) and the `usage` field of MCP `list_skills`.
 - The base voice skill is `my-voice`. Channel skills are `my-voice-<channel>` (e.g. `my-voice-linkedin-post`, `my-voice-client-email`).
 
 Saving: identical text → no new version (`changed: false`). Otherwise version + 1, and the response carries a unified diff (`diff` package, `createTwoFilesPatch`, file names `<name>/SKILL.md` with `v<old>` / `v<new>` headers, version 1 diffs against an empty text).

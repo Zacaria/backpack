@@ -18,7 +18,7 @@ test("skill count, deletion, usage and MCP limits", async (t) => {
   assert.equal(failure.error, "limit_reached");
   assert.equal(
     failure.message,
-    "Your free plan holds 25 skills and you already have 25. Delete a skill or see plans: https://bagaj.io/#pricing",
+    "Your free plan holds 25 skills and you already have 25. Delete a skill to save a new one. Or upgrade to Plus in Settings: https://bagaj.io/settings#plan",
   );
   const usage: any = await (await f.call("/api/usage", "GET", undefined, cookie)).json();
   assert.deepEqual(usage, {
@@ -29,6 +29,13 @@ test("skill count, deletion, usage and MCP limits", async (t) => {
       (_, i) => [...content(`s${i + 1}`, i === 0 ? "é😀" : "x")].length,
     ).reduce((a, b) => a + b, 0),
     limits: { skills: 25, characters: 150000 },
+    billing: {
+      enabled: false,
+      status: null,
+      currentPeriodEnd: null,
+      cancelAtPeriodEnd: null,
+      withdrawUntil: null,
+    },
   });
   assert.equal((await save("s1", "updated")).status, 200);
 
@@ -71,7 +78,23 @@ test("skill count, deletion, usage and MCP limits", async (t) => {
     ).json()) as any;
   const mcp = (await rpc("save_skill", { name: "s26", content: content("s26") })).result;
   assert.equal(mcp.isError, true);
-  assert.equal(mcp.content[0].text, failure.message);
+  assert.equal(
+    mcp.content[0].text,
+    "Your limit is 25 skills and you already have 25. Delete a skill to save a new one.",
+  );
+  assert.doesNotMatch(mcp.content[0].text, /plan|price|http|Plus/i);
+  await f.DB.prepare("UPDATE skills SET content=? WHERE name='s1'")
+    .bind(content("s1", "x".repeat(140000)))
+    .run();
+  const characterFailure = (
+    await rpc("save_skill", { name: "s2", content: content("s2", "x".repeat(20000)) })
+  ).result;
+  assert.equal(characterFailure.isError, true);
+  assert.match(characterFailure.content[0].text, /150,000/);
+  assert.doesNotMatch(characterFailure.content[0].text, /plan|price|http|Plus/i);
+  await f.DB.prepare("UPDATE skills SET content=? WHERE name='s1'")
+    .bind(content("s1", "updated"))
+    .run();
   assert.equal((await rpc("list_skills", {})).result.structuredContent.usage.skills, 25);
   assert.equal((await f.call("/api/skills/s1", "DELETE", undefined, cookie)).status, 200);
   assert.equal((await save("s26")).status, 200);
@@ -95,7 +118,7 @@ test("character limits count only current content and allow shrinking above limi
   ].length;
   assert.equal(
     failure.message,
-    `This save would bring your skills to ${total.toLocaleString("en-US")} characters; your free plan holds 150,000. Shorten or delete a skill, or see plans: https://bagaj.io/#pricing`,
+    `This save would bring your skills to ${total.toLocaleString("en-US")} characters; your free plan holds 150,000. Shorten or delete a skill. Or upgrade to Plus in Settings: https://bagaj.io/settings#plan`,
   );
   assert.equal((await save("a", "a".repeat(65000))).status, 200);
   assert.equal((await save("b", "b".repeat(65000))).status, 200);
@@ -115,4 +138,22 @@ test("character limits count only current content and allow shrinking above limi
   assert.equal((await save("a", "a".repeat(101))).status, 409);
   const same: any = await (await save("a", "a".repeat(99))).json();
   assert.equal(same.changed, false);
+});
+
+test("MCP character limit message has no commercial wording", async (t) => {
+  const { saveSkill } = await import("../worker/skills");
+  const f = await fixture(t);
+  const cookie = await f.account("mcp-characters@example.test");
+  const user = (await (await f.call("/api/me", "GET", undefined, cookie)).json()) as any;
+  await saveSkill(f.DB, user.user.id, "a", content("a", "a".repeat(60000)), "mcp");
+  await saveSkill(f.DB, user.user.id, "b", content("b", "b".repeat(60000)), "mcp");
+  await assert.rejects(
+    saveSkill(f.DB, user.user.id, "c", content("c", "c".repeat(60000)), "mcp"),
+    (error: any) => {
+      assert.equal(error.code, "limit_reached");
+      assert.doesNotMatch(error.message, /plan|price|http|Plus/i);
+      assert.match(error.message, /150,000/);
+      return true;
+    },
+  );
 });

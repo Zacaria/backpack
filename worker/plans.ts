@@ -3,11 +3,14 @@ export const PLANS = {
   plus: { skills: 100, characters: 1_000_000 },
 } as const;
 export type Plan = keyof typeof PLANS;
-export const PRICING_URL = "https://bagaj.io/#pricing";
+export const SETTINGS_PLAN_URL = "https://bagaj.io/settings#plan";
 
-export async function planFor(_db: D1Database, _userId: string): Promise<Plan> {
-  // The payment card stores the account plan and changes only this function.
-  return "free";
+export async function planFor(db: D1Database, userId: string): Promise<Plan> {
+  const row = await db
+    .prepare("SELECT status FROM subscriptions WHERE userId=?")
+    .bind(userId)
+    .first<{ status: string }>();
+  return row && ["active", "trialing", "past_due"].includes(row.status) ? "plus" : "free";
 }
 
 export async function getUsage(db: D1Database, userId: string) {

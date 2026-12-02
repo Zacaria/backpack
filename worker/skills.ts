@@ -1,5 +1,5 @@
 import { createTwoFilesPatch } from "diff";
-import { getUsage, planFor, PLANS, PRICING_URL } from "./plans";
+import { getUsage, planFor, PLANS, SETTINGS_PLAN_URL } from "./plans";
 
 export class DomainError extends Error {
   constructor(
@@ -196,20 +196,20 @@ export async function saveSkill(
     )
       continue;
     const usage = await getUsage(db, userId);
-    const planName = plan === "free" ? "free" : "Plus";
+    const planName = plan === "free" ? "free" : source === "mcp" ? "current" : "Plus";
     const fmt = (n: number) => n.toLocaleString("en-US");
     if (!old && usage.skills >= limits.skills)
       throw new DomainError(
         409,
         "limit_reached",
-        `Your ${planName} plan holds ${fmt(limits.skills)} skills and you already have ${fmt(usage.skills)}. Delete a skill or see plans: ${PRICING_URL}`,
+        `${source === "mcp" ? `Your limit is ${fmt(limits.skills)} skills` : `Your ${planName} plan holds ${fmt(limits.skills)} skills`} and you already have ${fmt(usage.skills)}. Delete a skill to save a new one.${source === "web" && plan === "free" ? ` Or upgrade to Plus in Settings: ${SETTINGS_PLAN_URL}` : ""}`,
       );
     const total = usage.characters - (old ? [...old.content].length : 0) + length;
     if (total > limits.characters && (!old || length > [...old.content].length))
       throw new DomainError(
         409,
         "limit_reached",
-        `This save would bring your skills to ${fmt(total)} characters; your ${planName} plan holds ${fmt(limits.characters)}. Shorten or delete a skill, or see plans: ${PRICING_URL}`,
+        `This save would bring your skills to ${fmt(total)} characters; ${source === "mcp" ? `your limit is ${fmt(limits.characters)}` : `your ${planName} plan holds ${fmt(limits.characters)}`}. Shorten or delete a skill.${source === "web" && plan === "free" ? ` Or upgrade to Plus in Settings: ${SETTINGS_PLAN_URL}` : ""}`,
       );
   }
   throw new DomainError(409, "conflict", "The skill changed concurrently. Please retry.");

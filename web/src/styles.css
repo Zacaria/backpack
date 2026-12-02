@@ -504,6 +504,16 @@ pre {
   color: #1f4d3a;
   text-decoration: underline;
 }
+button.plan-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+#plan .button {
+  max-width: 100%;
+  white-space: normal;
+}
 .markdown pre {
   overflow: auto;
 }
@@ -648,6 +658,7 @@ pre {
 .consent-actions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 25px;
 }

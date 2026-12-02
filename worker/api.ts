@@ -1,5 +1,5 @@
 import type { Env } from "./index";
-import { getUsage } from "./plans";
+import { billingAction, billingUsage } from "./billing";
 import { consent, validateRequest } from "./oauth";
 import {
   DomainError,
@@ -31,7 +31,16 @@ export async function handleApi(
     if (path === "/api/me" && method === "GET")
       return Response.json({ user: { id: user.id, email: user.email, name: user.name } });
     if (path === "/api/usage" && method === "GET")
-      return Response.json(await getUsage(env.DB, user.id));
+      return Response.json(await billingUsage(env, user));
+    if (path.startsWith("/api/billing/") && method === "POST")
+      return Response.json(
+        await billingAction(
+          env,
+          user,
+          path.slice("/api/billing/".length),
+          await objectBody(request),
+        ),
+      );
     if (path === "/api/skills" && method === "GET")
       return Response.json({ skills: await listSkills(env.DB, user.id) });
     if (path === "/api/settings" && method === "GET")

@@ -5,7 +5,7 @@ import type { TestContext } from "node:test";
 import worker from "../worker/index";
 
 export const origin = "http://localhost:8787";
-export async function fixture(t: TestContext) {
+export async function fixture(t: TestContext, extraEnv: Record<string, string> = {}) {
   const mf = new Miniflare({
     modules: true,
     script: "export default {fetch(){return new Response('local')}}",
@@ -24,6 +24,7 @@ export async function fixture(t: TestContext) {
   }
   const env = {
     DB,
+    ...extraEnv,
     APP_ORIGIN: origin,
     AUTH_SECRET: "synthetic-test-secret-with-at-least-32-characters",
     ASSETS: { fetch: async () => new Response("assets") },

@@ -296,7 +296,10 @@ function Shell({ children }: { children: ReactNode }) {
   if (loading) return <div className="loading">Loading…</div>;
   if (!user && !error)
     return (
-      <Navigate to={`/?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
+      <Navigate
+        to={`/?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`}
+        replace
+      />
     );
   if (!user)
     return (
@@ -790,15 +793,42 @@ function Connect() {
   );
 }
 function SettingsPage() {
+  const { user } = useContext(Auth);
+  const receiptKey = `bagaj-withdrawal-${user?.id}`;
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [welcome, setWelcome] = useState(false);
+  const [withdrawal, setWithdrawal] = useState<{ refunded: number; withdrawnAt: number } | null>(
+    () => {
+      try {
+        return JSON.parse(localStorage.getItem(receiptKey) || "null");
+      } catch {
+        return null;
+      }
+    },
+  );
   const [usage, setUsage] = useState<Usage | null>(null);
   const [connections, setConnections] = useState<Connection[] | null>(null);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    api
-      .usage()
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("plus") === "welcome" ? params.get("session_id") : null;
+    (sessionId
+      ? api.syncBilling(sessionId).then((value) => {
+          setWelcome(true);
+          params.delete("plus");
+          params.delete("session_id");
+          const query = params.toString();
+          history.replaceState(
+            null,
+            "",
+            window.location.pathname + (query ? `?${query}` : "") + window.location.hash,
+          );
+          return value;
+        })
+      : api.usage()
+    )
       .then(setUsage)
       .catch((e) => setError(message(e)));
     api
@@ -810,6 +840,39 @@ function SettingsPage() {
       .then((r) => setConnections(r.connections))
       .catch((e) => setError(message(e)));
   }, []);
+  useEffect(() => {
+    if (usage && window.location.hash === "#plan")
+      document.getElementById("plan")?.scrollIntoView();
+  }, [usage]);
+  const date = (value: number | null) =>
+    value
+      ? new Date(value).toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        })
+      : "";
+  async function billing(action: "checkout" | "cancel" | "resume" | "withdraw") {
+    setBusy(true);
+    setError("");
+    try {
+      if (action === "checkout") window.location.assign((await api.checkout()).url);
+      else if (action === "withdraw") {
+        const result = await api.withdrawPlus();
+        setWithdrawal(result);
+        try {
+          localStorage.setItem(receiptKey, JSON.stringify(result));
+        } catch {
+          /* Receipt remains visible for this visit. */
+        }
+        setUsage(await api.usage());
+      } else setUsage(await (action === "cancel" ? api.cancelPlus() : api.resumePlus()));
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   async function update(change: Partial<Settings>) {
     setBusy(true);
     setSaved(false);
@@ -838,11 +901,24 @@ function SettingsPage() {
         )}
       </div>
       <ErrorLine error={error} />
-      <section className="settings-section">
+      <section className="settings-section" id="plan">
         <h2>Your plan</h2>
+        {welcome && <p>Welcome to Plus. Your new limits are active.</p>}
+        {withdrawal && (
+          <p>
+            Withdrawal confirmed on {date(withdrawal.withdrawnAt)}. Refund of €
+            {(withdrawal.refunded / 100).toFixed(2)} sent to your payment method.
+          </p>
+        )}
         {usage ? (
           <>
-            <p>{usage.plan === "free" ? "Free" : "Plus"} plan</p>
+            <p>
+              {usage.plan === "free"
+                ? "Free plan"
+                : usage.billing.cancelAtPeriodEnd
+                  ? `Plus ends on ${date(usage.billing.currentPeriodEnd)}`
+                  : `Plus plan · renews on ${date(usage.billing.currentPeriodEnd)}`}
+            </p>
             <div className="plan-usage">
               {(["skills", "characters"] as const).map((key) => (
                 <div key={key}>
@@ -865,9 +941,87 @@ function SettingsPage() {
         ) : (
           <p className="muted">Loading plan…</p>
         )}
-        <a className="plan-link" href="/#pricing">
-          See plans
-        </a>
+        {usage &&
+          (usage.plan === "free" ? (
+            usage.billing.enabled ? (
+              <>
+                <p className="muted">100 skills and 1,000,000 characters. Cancel any time.</p>
+                <Button disabled={busy} onClick={() => void billing("checkout")}>
+                  Upgrade to Plus — €4/month
+                </Button>
+              </>
+            ) : (
+              <a className="plan-link" href="/#pricing">
+                See plans
+              </a>
+            )
+          ) : (
+            <>
+              {usage.billing.cancelAtPeriodEnd ? (
+                <Button variant="secondary" disabled={busy} onClick={() => void billing("resume")}>
+                  Keep Plus
+                </Button>
+              ) : (
+                <AlertDialog.Root>
+                  <AlertDialog.Trigger asChild>
+                    <Button variant="secondary" disabled={busy}>
+                      Cancel Plus
+                    </Button>
+                  </AlertDialog.Trigger>
+                  <AlertDialog.Portal>
+                    <AlertDialog.Overlay className="overlay" />
+                    <AlertDialog.Content className="dialog">
+                      <AlertDialog.Title>Cancel Plus</AlertDialog.Title>
+                      <AlertDialog.Description>
+                        Plus stays active until {date(usage.billing.currentPeriodEnd)}. Then your
+                        account returns to the free plan. Nothing is deleted.
+                      </AlertDialog.Description>
+                      <div className="dialog-actions">
+                        <AlertDialog.Action asChild>
+                          <Button onClick={() => void billing("cancel")}>Cancel Plus</Button>
+                        </AlertDialog.Action>
+                        <AlertDialog.Cancel asChild>
+                          <Button variant="secondary">Keep Plus</Button>
+                        </AlertDialog.Cancel>
+                      </div>
+                    </AlertDialog.Content>
+                  </AlertDialog.Portal>
+                </AlertDialog.Root>
+              )}
+              {usage.billing.withdrawUntil && usage.billing.withdrawUntil > Date.now() && (
+                <>
+                  <p className="muted">Full refund until {date(usage.billing.withdrawUntil)}.</p>
+                  <AlertDialog.Root>
+                    <AlertDialog.Trigger asChild>
+                      <button type="button" className="plan-link" disabled={busy}>
+                        Withdraw from contract here
+                      </button>
+                    </AlertDialog.Trigger>
+                    <AlertDialog.Portal>
+                      <AlertDialog.Overlay className="overlay" />
+                      <AlertDialog.Content className="dialog">
+                        <AlertDialog.Title>Withdraw from Plus</AlertDialog.Title>
+                        <AlertDialog.Description>
+                          Your subscription ends now and we refund €4.00 to your payment method.
+                          Your account returns to the free plan. Nothing is deleted.
+                        </AlertDialog.Description>
+                        <div className="dialog-actions">
+                          <AlertDialog.Action asChild>
+                            <Button onClick={() => void billing("withdraw")}>
+                              Confirm withdrawal
+                            </Button>
+                          </AlertDialog.Action>
+                          <AlertDialog.Cancel asChild>
+                            <Button variant="secondary">Keep Plus</Button>
+                          </AlertDialog.Cancel>
+                        </div>
+                      </AlertDialog.Content>
+                    </AlertDialog.Portal>
+                  </AlertDialog.Root>
+                </>
+              )}
+            </>
+          ))}
       </section>
       {settings && (
         <>

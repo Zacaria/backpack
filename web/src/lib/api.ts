@@ -20,6 +20,13 @@ export type Usage = {
   skills: number;
   characters: number;
   limits: { skills: number; characters: number };
+  billing: {
+    enabled: boolean;
+    status: string | null;
+    currentPeriodEnd: number | null;
+    cancelAtPeriodEnd: boolean | null;
+    withdrawUntil: number | null;
+  };
 };
 export type Connection = {
   clientId: string;
@@ -98,6 +105,17 @@ export const api = {
   version: (name: string, version: number) =>
     request<{ version: Version }>(`${skillPath(name)}/versions/${version}`),
   usage: () => request<Usage>("/api/usage"),
+  plus: () => request<{ available: boolean }>("/api/plus"),
+  checkout: () => request<{ url: string }>("/api/billing/checkout", "POST", {}),
+  syncBilling: (sessionId: string) => request<Usage>("/api/billing/sync", "POST", { sessionId }),
+  cancelPlus: () => request<Usage>("/api/billing/cancel", "POST", {}),
+  resumePlus: () => request<Usage>("/api/billing/resume", "POST", {}),
+  withdrawPlus: () =>
+    request<{ refunded: number; currency: string; withdrawnAt: number }>(
+      "/api/billing/withdraw",
+      "POST",
+      {},
+    ),
   settings: () => request<Settings>("/api/settings"),
   saveSettings: (settings: Partial<Settings>) =>
     request<Settings>("/api/settings", "PUT", settings),

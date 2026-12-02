@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { handleApi } from "./api";
+import { billingEnabled, webhook } from "./billing";
 import { handleOAuth } from "./oauth";
 
 export type Env = {
@@ -7,6 +8,9 @@ export type Env = {
   ASSETS: Fetcher;
   APP_ORIGIN: string;
   AUTH_SECRET: string;
+  STRIPE_SECRET_KEY?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
+  PLUS_TESTERS?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   OPENAI_APPS_CHALLENGE?: string;
@@ -25,6 +29,12 @@ export default {
         headers: { "content-type": "text/plain" },
       });
     }
+    if (path === "/api/stripe/webhook" && request.method === "POST") return webhook(request, env);
+    if (path === "/api/plus" && request.method === "GET")
+      return Response.json({
+        available:
+          billingEnabled(env) && !(env.PLUS_TESTERS ?? "").split(",").some((s) => s.trim()),
+      });
     if (path === "/api/auth-providers" && request.method === "GET")
       return Response.json({ google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) });
     if (path.startsWith("/api/")) {
