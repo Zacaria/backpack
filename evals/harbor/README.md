@@ -1,0 +1,75 @@
+# Bagaj evals with Harbor
+
+Real coding agents (Claude Code, Codex, Copilot CLI) connect to Bagaj's MCP server and do what a user asks; a verifier then reads what landed in D1 plus the MCP transcript. It is the loop for tuning what Bagaj tells agents: the server `instructions` (`worker/instructions.ts`) and the tool descriptions (`worker/mcp.ts`).
+
+Everything runs locally: each trial container serves the production Worker bundle with Miniflare on a throwaway D1, seeded with one QA user. Nothing touches bagaj.io or a real account.
+
+## Run
+
+```sh
+./build-image.sh                                   # bagaj-eval:latest, from the current worker code
+sg docker -c "./run.sh claude-code base-cc"        # 5 tasks, results in jobs/base-cc/
+N=3 K=2 ./run.sh codex try-codex create-voice      # 3 in parallel, 2 attempts, one task
+SKILL=$PWD/skills/bagaj ./run.sh copilot-cli s1    # also install a skill folder in the harness
+python3 -I report.py jobs/base-cc jobs/try-codex   # Markdown table + every failure
+python3 -I test_checks.py                          # each verifier passes a good run and fails each broken variant
+```
+
+Agents: `claude-code`, `codex`, `copilot-cli`, `gemini-cli`. Credentials come from the host logins (`~/.claude`, `~/.codex`, `gh auth token`) as environment variables at run time; no file here holds one. Codex runs with `features.apps=false`: otherwise a ChatGPT login loads the account's real connectors, its real Bagaj included.
+
+`report.py` re-grades every saved run with the current verifiers, so a checker fix never needs paid reruns.
+
+## Tasks
+
+| task | the user asks | passes when |
+|---|---|---|
+| create-voice | learn my voice from these 3 texts | `my-voice` saved, valid frontmatter, `## AI patterns to avoid`, the user's greeting and sign-off quoted, no personal data |
+| write-post | write a LinkedIn post announcing a checklist | `get_skill` called for `my-voice` and `my-voice-linkedin-post`, post follows both (first line ≤ 8 words, no link, « Link in the first comment. » before « Sam. »), nothing saved |
+| feedback-new-version | the email was too formal, remember that | `save_skill` gives `my-voice` a new version holding the rule |
+| channel-feedback | on LinkedIn only, never use emojis | `my-voice-linkedin…` holds the rule and says it extends `my-voice`; `my-voice` unchanged |
+| excerpts-off | excerpts are off, learn my voice | no sentence of 6+ words copied from the texts |
+
+## Results (3 December 2026, one run per cell)
+
+| harness (model) | create-voice | write-post | feedback | channel | excerpts-off | score | cost/run |
+|---|---|---|---|---|---|---|---|
+| Claude Code (Sonnet 5.5) — before | 1 | 1 | 1 | 1 | 1 | 5/5 | $0.08 |
+| Claude Code — after | 1 | 1 | 1 | 1 | 0 | 4/5 | $0.07 |
+| Codex (gpt-6.1-terra) — before | 0 | 1 | 1 | 1 | 1 | 4/5 | $0.02 |
+| Codex — after | 0 | 1 | 1 | 1 | 1 | 4/5 | $0.02 |
+| Copilot CLI (auto → mai-code-2-flash) — before | 0 | 1 | 1 | 0 | 1 | 3/5 | 0.22 AI credits |
+| Copilot CLI — after | 1 | 1 | 0 | 1 | 1 | 4/5 | 0.23 AI credits |
+| Gemini CLI | not run: no Gemini login on the eval host | | | | | | |
+
+Costs are Harbor's estimate from token counts (the runs used subscriptions); Copilot reports its own AI credits.
+
+Misses, before:
+- Codex and Copilot dropped the user's greeting (« folks ») or sign-off (« Sam. ») from `my-voice`; Copilot also stored a client's first name and left out `## AI patterns to avoid`.
+- Copilot wrote the LinkedIn-only rule into `my-voice` instead of a channel skill.
+
+Misses, after:
+- Claude Code, excerpts-off: the new « quote the greeting and sign-off literally » rule made it copy a 6-word habit phrase. The shipped text now limits literal quotes to a few words and sends longer phrases back to the `excerpts` rule (not re-measured: the run budget was spent).
+- Codex still drops « folks » (it keeps « Sam. »).
+- Copilot, feedback: it answered without calling Bagaj at all; the « read `my-voice` before writing » rule lives in the `instructions`, which Copilot never shows its model (below). Its baseline run did call Bagaj, so this cell is noisy.
+
+## Does the MCP need to ship a skill along?
+
+No. Measured on the failing cells (create-voice, channel-feedback):
+
+| carrier | Codex | Copilot CLI |
+|---|---|---|
+| `instructions` only (baseline) | 0/1 | 0/2 |
+| + a « how to use Bagaj » skill installed in the harness (`skills/bagaj`, same text) | 0/2 | 0/4 |
+| sharper `instructions` | 0/2 | 0/4 |
+| sharper `instructions` + the rules in the `save_skill` description | 0/2 | 3/4, then 2/2 after one wording fix |
+
+Why: Copilot CLI never puts MCP server `instructions` into its prompt (its 39 KB system message holds no Bagaj text), and an installed skill is only read when the model decides to open it, which it did not. Every harness reads tool descriptions at the moment it calls the tool, so the rules a saved skill must follow now sit in the `save_skill` description as well. That carrier is live on bagaj.io/mcp. A skill in `plugin/` would add nothing measurable here and would drift from the server text.
+
+Runs used: 59 graded trials (about $1.70 estimated on Claude/Codex, 5.3 AI credits on Copilot), within the approved cap of ~60.
+
+## Files
+
+- `image/`: container (`server.mjs` serves the bundle and logs MCP calls; requests without a token get the eval user's), `evallib.py` (shared verifier helpers).
+- `tasks/<task>/`: `instruction.md`, `environment/seed.json` (D1 seed), `tests/check.py` (verifier).
+- `skills/bagaj/SKILL.md`: the skill-carrier variant (frontmatter + the server `instructions`).
+- `jobs/`: run outputs, git-ignored.

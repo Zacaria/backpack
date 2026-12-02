@@ -1,0 +1,82 @@
+"""Prints a Markdown table of Harbor jobs: one row per job, one column per task.
+
+python3 -I report.py jobs/base-claude-code jobs/base-codex ...
+Each saved run is re-graded with the current verifiers (state.json holds D1 and the transcript).
+A cell is 1 (pass), 0 (fail) or E (no state: the trial raised), one per attempt; failures follow the table.
+Cost per run: Harbor's estimate in dollars, or Copilot's own AI credits.
+"""
+
+import glob
+import importlib.util
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "image"))
+_checks = {}
+
+
+def regrade(task, state):
+    """Failures from the task's current verifier: a checker fix applies to saved runs without rerunning agents."""
+    if task not in _checks:
+        spec = importlib.util.spec_from_file_location(task.replace("-", "_"), os.path.join(HERE, "tasks", task, "tests", "check.py"))
+        assert spec and spec.loader
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _checks[task] = mod.check
+    return _checks[task](state)
+
+TASKS = ["create-voice", "write-post", "feedback-new-version", "channel-feedback", "excerpts-off"]
+
+
+def trials(job):
+    for d in sorted(glob.glob(os.path.join(job, "*", ""))):
+        result = os.path.join(d, "result.json")
+        if not os.path.exists(result):
+            continue
+        r = json.load(open(result))
+        usage = os.path.join(d, "agent", "copilot-usage.json")
+        credits = json.load(open(usage)).get("totalNanoAiu", 0) / 1e9 if os.path.exists(usage) else None
+        task = os.path.basename(d.rstrip("/")).split("__")[0]
+        state = os.path.join(d, "verifier", "state.json")
+        failures = regrade(task, json.load(open(state))) if os.path.exists(state) else None
+        yield {
+            "task": task,
+            "reward": "E" if failures is None else "0" if failures else "1",
+            "failures": failures or [],
+            "cost": ((r.get("agent_result") or {}).get("cost_usd")),
+            "credits": credits,
+        }
+
+
+def main(jobs):
+    print("| job | " + " | ".join(TASKS) + " | score | cost/run |")
+    print("|---" * (len(TASKS) + 3) + "|")
+    notes = []
+    for job in jobs:
+        runs = {}
+        for t in trials(job):
+            runs.setdefault(t["task"], []).append(t)
+        cells, score, costs, credits = [], 0, [], []
+        for task in TASKS:
+            rs = runs.get(task, [])
+            cells.append("/".join(r["reward"] for r in rs) or "-")
+            score += sum(r["reward"] == "1" for r in rs)
+            costs += [r["cost"] for r in rs if r["cost"] is not None]
+            credits += [r["credits"] for r in rs if r["credits"] is not None]
+            for r in rs:
+                for f in r["failures"]:
+                    notes.append(f"- {os.path.basename(job)} · {task}: {f}")
+        n = sum(len(v) for v in runs.values())
+        cost = f"${sum(costs) / len(costs):.2f}" if costs else "n/a"
+        if credits:  # Copilot bills AI credits, not dollars
+            cost = f"{sum(credits) / len(credits):.2f} AI credits"
+        print(f"| {os.path.basename(job)} | " + " | ".join(cells) + f" | {score}/{n} | {cost} |")
+    if notes:
+        print()
+        print("\n".join(notes))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

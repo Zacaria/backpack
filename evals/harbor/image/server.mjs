@@ -1,6 +1,8 @@
 // Local Bagaj for evals: the production worker bundle on Miniflare with a throwaway D1.
 // Seeds one QA user, an OAuth grant for the eval token and the task's skills/settings,
 // then serves http://localhost:8787 and logs every MCP request to /var/lib/bagaj/mcp.jsonl.
+// Requests without Authorization get the eval token, so harnesses that cannot send MCP headers
+// (Copilot CLI under Harbor) connect too and no task config holds a credential.
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, readdirSync, readFileSync, mkdirSync } from "node:fs";
 import { createServer } from "node:http";
@@ -10,6 +12,7 @@ const ROOT = process.env.BAGAJ_ROOT ?? "/opt/bagaj";
 const STATE = process.env.BAGAJ_STATE ?? "/var/lib/bagaj";
 const ORIGIN = "http://localhost:8787";
 const LOG = `${STATE}/mcp.jsonl`;
+const token = "evaltoken-evaltoken-evaltoken-evaltoken-123";
 mkdirSync(STATE, { recursive: true });
 
 const mf = new Miniflare({
@@ -37,7 +40,6 @@ if (fresh) {
   const seed = JSON.parse(readFileSync(`${ROOT}/seed.json`, "utf8"));
   const now = Date.now(),
     user = "qa-user";
-  const token = process.env.BAGAJ_EVAL_TOKEN ?? "evaltoken-evaltoken-evaltoken-evaltoken-123";
   const sha = (s) => createHash("sha256").update(s).digest("hex");
   await db.batch([
     db
@@ -83,6 +85,7 @@ createServer(async (req, res) => {
   const headers = Object.fromEntries(
     Object.entries(req.headers).filter(([, v]) => typeof v === "string"),
   );
+  headers.authorization ??= `Bearer ${token}`;
   const response = await mf.dispatchFetch(ORIGIN + req.url, {
     method: req.method,
     headers,

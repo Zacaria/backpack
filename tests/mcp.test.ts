@@ -58,7 +58,12 @@ test("OAuth PKCE, MCP tools and rotating refresh", async (t) => {
   const building = init.result.instructions
     .split("**Building `my-voice`.**")[1]
     .split("**Base vs")[0];
-  assert.match(building, /AI patterns to avoid/);
+  assert.match(building, /titled exactly `## AI patterns to avoid`/);
+  // Measured in evals/harbor: without these, harnesses dropped the sign-off and stored a client's name.
+  assert.match(building, /exact greeting, way of addressing readers and sign-off, a few words each/);
+  assert.match(building, /Never write personal data anywhere in a skill, examples included/);
+  const channels = init.result.instructions.split("**Base vs channel skills.**")[1].split("**Feedback.**")[0];
+  assert.match(channels, /`my-voice` stays unchanged/);
   for (const habit of [/not X but Y/, /lists of three/, /em dash/, /hedging/, /closing question/])
     assert.match(building, habit);
   const feedback = init.result.instructions.split("**Feedback.**")[1].split("**Update mode")[0];

@@ -1,6 +1,7 @@
 #!/bin/bash
 # Runs Bagaj tasks in one harness.
-#   ./run.sh <agent> <job-name> [task ...]      agent: claude-code | codex | copilot-cli | gemini-cli
+#   [N=parallel] [K=attempts] [SKILL=dir] ./run.sh <agent> <job-name> [task ...]
+#   agent: claude-code | codex | copilot-cli | gemini-cli
 # Builds nothing: run ./build-image.sh first (it bakes the current worker/ into bagaj-eval:latest).
 # Credentials come from this host's logins and are only passed as environment to the trial:
 #   claude-code  ~/.claude/.credentials.json (subscription OAuth token)
@@ -13,7 +14,6 @@ agent=$1 job=$2
 shift 2
 tasks=("$@")
 [ ${#tasks[@]} -eq 0 ] && tasks=(create-voice write-post feedback-new-version channel-feedback excerpts-off)
-export BAGAJ_EVAL_TOKEN=evaltoken-evaltoken-evaltoken-evaltoken-123
 extra=()
 case "$agent" in
   claude-code)
@@ -23,7 +23,8 @@ case "$agent" in
     ;;
   codex)
     export CODEX_FORCE_AUTH_JSON=1
-    extra=(-m "${MODEL:-openai/gpt-6.1-terra}")
+    # apps off: the ChatGPT login would otherwise load the account's real connectors (its real Bagaj too).
+    extra=(-m "${MODEL:-openai/gpt-6.1-terra}" --ak 'config={"features":{"apps":false}}')
     ;;
   copilot-cli)
     COPILOT_GITHUB_TOKEN=$(gh auth token)
@@ -34,7 +35,9 @@ case "$agent" in
     [ -n "${MODEL:-}" ] && extra=(-m "$MODEL")
     ;;
 esac
+# SKILL=<dir>: also install that skill in the harness (the « skill shipped with the plugin » carrier).
+[ -n "${SKILL:-}" ] && extra+=(--skill "$SKILL")
 paths=(-p "$here/tasks")
 for t in "${tasks[@]}"; do paths+=(-i "$t"); done
 cd "$here"
-exec sg docker -c "$(printf '%q ' harbor run "${paths[@]}" -a "$agent" "${extra[@]}" -o "$here/jobs" --job-name "$job" -n "${N:-1}" --force-build -y)"
+exec sg docker -c "$(printf '%q ' harbor run "${paths[@]}" -a "$agent" "${extra[@]}" -o "$here/jobs" --job-name "$job" -n "${N:-1}" -k "${K:-1}" --force-build -y)"

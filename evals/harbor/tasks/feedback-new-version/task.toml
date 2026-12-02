@@ -31,4 +31,3 @@ interval_sec = 2.0
 name = "bagaj"
 transport = "streamable-http"
 url = "http://localhost:8787/mcp"
-headers = { Authorization = "Bearer ${BAGAJ_EVAL_TOKEN}" }

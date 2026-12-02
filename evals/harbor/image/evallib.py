@@ -71,7 +71,8 @@ def called(state, tool, **args):
 
 
 def words(text):
-    return re.findall(r"[a-z0-9]+", text.lower().replace("’", "'"))
+    # "I'm" is one word, as a reader counts it.
+    return re.findall(r"[a-z0-9]+(?:'[a-z]+)?", text.lower().replace("’", "'"))
 
 
 def main(check, files=()):
