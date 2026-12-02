@@ -115,6 +115,8 @@ The server `instructions` (sent at initialize) live in `worker/instructions.ts`;
 
 ## Web UI (`web/`)
 
+The app and landing share the dark tokens in `web/src/landing/tokens.css`.
+
 React + Vite + Tailwind v4 + shadcn-style components (`web/src/components/ui`) + motion. Pages: `/` (sign in / sign up), `/skills`, `/skills/:name` (Write / Preview / History), `/connect`, `/settings`, `/authorize` (OAuth consent).
 
 ## Checks

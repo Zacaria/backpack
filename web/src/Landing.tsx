@@ -8,7 +8,6 @@ import claude from "./landing/logos/claude-color.svg";
 import codex from "./landing/logos/codex-color.svg";
 import openai from "./landing/logos/openai.svg";
 import gemini from "./landing/logos/gemini-color.svg";
-import "./landing/tokens.css";
 import "./landing/landing.css";
 
 const logos: Record<string, string> = { claude, codex, openai, gemini };

@@ -319,7 +319,7 @@ function Shell({ children }: { children: ReactNode }) {
       <header className="topbar">
         <div className="top-inner">
           <Link className="wordmark" to="/skills">
-            <img className="wordmark-mark" src="/brand/bagaj-mark.svg" alt="" />
+            <img className="wordmark-mark" src="/brand/bagaj-mark-on-dark.svg" alt="" />
             Bagaj
           </Link>
           <nav aria-label="Main navigation">
@@ -1148,7 +1148,7 @@ function Authorize() {
     <Page>
       <div className="consent-page">
         <Link className="wordmark" to="/">
-          <img className="wordmark-mark" src="/brand/bagaj-mark.svg" alt="" />
+          <img className="wordmark-mark" src="/brand/bagaj-mark-on-dark.svg" alt="" />
           Bagaj
         </Link>
         {loading ? (
