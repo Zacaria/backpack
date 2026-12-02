@@ -965,10 +965,10 @@ button.plan-link {
   width: 20px;
   height: 20px;
 }
-.install-tabs img.invert {
+.install-tabs img.logo-mono {
   filter: invert(1);
 }
-.install-tabs button[aria-selected="true"] img.invert {
+.install-tabs button[aria-selected="true"] img.logo-mono {
   filter: none;
 }
 .install-panel {

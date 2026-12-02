@@ -786,8 +786,8 @@ function Connect() {
         <div className="eyebrow">Fastest</div>
         <h2>Let your AI set it up</h2>
         <p className="muted">
-          Paste this into Claude Code, Codex or Gemini CLI and it adds Bagaj itself. In Claude or
-          ChatGPT, it walks you through each click.
+          Paste this into Claude Code, Codex, Gemini CLI or Copilot CLI and it adds Bagaj itself. In
+          Claude or ChatGPT, it walks you through each click.
         </p>
         <CopyBlock text={setupPrompt} />
       </div>
