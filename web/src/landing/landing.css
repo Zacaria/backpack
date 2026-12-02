@@ -155,7 +155,6 @@
   margin-right: 7px;
 }
 .lp .terminal-command,
-.lp .terminal-route,
 .lp .tool-list,
 .lp .calls,
 .lp .skill-link {
@@ -166,9 +165,8 @@
 .lp .flow-arrow {
   color: var(--tag);
 }
-.lp .terminal-route {
-  color: var(--forest-bright);
-  margin: 18px 0 28px;
+.lp .terminal-command {
+  margin-bottom: 28px;
 }
 .lp .connect-grid {
   display: grid;
@@ -442,9 +440,12 @@
   overflow-wrap: anywhere;
   margin-bottom: 25px;
 }
+.lp .pricing-section h2 {
+  max-width: 14ch;
+}
 .lp .price-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 1px;
   background: var(--line-strong);
   border: 1px solid var(--line-strong);
@@ -458,8 +459,43 @@
   flex-direction: column;
   align-items: flex-start;
 }
-.lp .price-card.business {
+.lp .price-card:last-child {
   background: var(--ink-3);
+}
+.lp .price-card h3 small {
+  font: 400 0.95rem/1 var(--mono);
+  letter-spacing: 0;
+  color: var(--paper-dim);
+  margin-left: 6px;
+}
+.lp .price-line {
+  color: var(--paper-dim);
+  margin: -26px 0 18px;
+  max-width: 30ch;
+}
+.lp .price-limits {
+  font: 500 0.78rem/1.5 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--forest-bright);
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin: 0 0 30px;
+  align-self: stretch;
+}
+.lp .price-card .lp-button:disabled {
+  background: transparent;
+  color: var(--paper-dim) !important;
+  border: 1px dashed var(--line-strong);
+  cursor: default;
+}
+.lp .price-note {
+  margin-top: 22px;
+  font: 400 0.78rem/1.5 var(--mono);
+  color: var(--paper-dim);
+}
+.lp .price-note a {
+  color: var(--paper);
 }
 .lp .price-card h3 {
   font: 400 clamp(3rem, 5vw, 5rem)/1 var(--serif);
@@ -537,7 +573,6 @@
   .lp .build-grid,
   .lp .connect-grid,
   .lp .yours-section,
-  .lp .price-grid,
   .lp .account-band {
     grid-template-columns: minmax(0, 1fr);
   }

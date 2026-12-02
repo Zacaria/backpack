@@ -12,14 +12,43 @@ import "./landing/landing.css";
 
 const logos: Record<string, string> = { claude, codex, openai, gemini };
 const prompt = "Here are 3 texts I wrote. Build my voice skill in Bagaj.";
-const pricing = {
-  title: "Pricing",
-  personal: "Personal",
-  free: "Free",
-  create: "Create your account",
-  business: "Business",
-  talk: "Let's talk",
+// Pricing copy: docs/landing/script.md section 4b. Limits decided by Zacaria (2 Dec 2026);
+// only the current version of each skill counts. Add a plan or a limits line here, the cards follow.
+type Plan = {
+  name: string;
+  price: string;
+  per?: string;
+  line?: string;
+  limits?: string;
+  action: { label: string; create?: true; href?: string; soon?: true };
 };
+const pricingTitle = "Free for you. Let's talk for your business.";
+const plans: Plan[] = [
+  {
+    name: "Personal",
+    price: "Free",
+    line: "Your own skills, your own writing, in every AI you use.",
+    limits: "25 skills · 150,000 characters",
+    action: { label: "Create your account", create: true },
+  },
+  {
+    name: "Plus",
+    price: "€4",
+    per: "/month",
+    limits: "100 skills · 1,000,000 characters",
+    action: { label: "Coming soon", soon: true },
+  },
+  {
+    name: "Business",
+    price: "Let's talk",
+    line: "Bagaj for your team or your clients. We set it up with you.",
+    action: {
+      label: "Talk to us",
+      href: "mailto:z@havesomecode.io?subject=Bagaj%20for%20business",
+    },
+  },
+];
+const pricingNote = "Only the current version of each skill counts. Version history is free.";
 type Mode = "up" | "in";
 
 function InlineCode({ text }: { text: string }) {
@@ -191,9 +220,6 @@ export function Landing({
           <a className="lp-nav-link" href="#install">
             Install
           </a>
-          <a className="lp-nav-link" href="#pricing">
-            Pricing
-          </a>
           <button className="lp-signin" onClick={() => goAccount("in")}>
             Sign in
           </button>
@@ -242,27 +268,37 @@ export function Landing({
           </div>
         </section>
         <section id="pricing" className="lp-section pricing-section">
-          <div className="lp-kicker">05 — PRICING</div>
-          <h2>{pricing.title}</h2>
+          <div className="lp-kicker">04 — PRICING</div>
+          <h2>{pricingTitle}</h2>
           <div className="price-grid">
-            <div className="price-card">
-              <div className="lp-kicker">{pricing.personal}</div>
-              <h3>{pricing.free}</h3>
-              <button className="lp-button" onClick={() => goAccount("up", true)}>
-                {pricing.create} <span>↗</span>
-              </button>
-            </div>
-            <div className="price-card business">
-              <div className="lp-kicker">{pricing.business}</div>
-              <h3>{pricing.talk}</h3>
-              <a
-                className="lp-button"
-                href="mailto:z@havesomecode.io?subject=Bagaj%20for%20business"
-              >
-                {pricing.talk} <span>↗</span>
-              </a>
-            </div>
+            {plans.map((plan) => (
+              <div key={plan.name} className={`price-card${plan.action.soon ? " soon" : ""}`}>
+                <div className="lp-kicker">{plan.name}</div>
+                <h3>
+                  {plan.price}
+                  {plan.per && <small>{plan.per}</small>}
+                </h3>
+                {plan.line && <p className="price-line">{plan.line}</p>}
+                {plan.limits && <p className="price-limits">{plan.limits}</p>}
+                {plan.action.create ? (
+                  <button className="lp-button" onClick={() => goAccount("up", true)}>
+                    {plan.action.label} <span>↗</span>
+                  </button>
+                ) : plan.action.href ? (
+                  <a className="lp-button" href={plan.action.href}>
+                    {plan.action.label} <span>↗</span>
+                  </a>
+                ) : (
+                  <button className="lp-button" disabled>
+                    {plan.action.label}
+                  </button>
+                )}
+              </div>
+            ))}
           </div>
+          <p className="price-note">
+            {pricingNote} <a href="/terms">Terms</a>
+          </p>
         </section>
         <section id="account" className="account-band">
           <div>
