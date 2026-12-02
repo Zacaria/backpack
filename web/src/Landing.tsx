@@ -220,6 +220,9 @@ export function Landing({
           <a className="lp-nav-link" href="#install">
             Install
           </a>
+          <a className="lp-nav-link" href="#pricing">
+            Pricing
+          </a>
           <button className="lp-signin" onClick={() => goAccount("in")}>
             Sign in
           </button>
