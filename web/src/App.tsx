@@ -34,6 +34,7 @@ import {
   type Skill,
   type SkillSummary,
   type User,
+  type Usage,
   type Version,
   type VersionSummary,
 } from "@/lib/api";
@@ -90,7 +91,15 @@ function Page({ children }: { children: ReactNode }) {
 function ErrorLine({ error }: { error: string }) {
   return error ? (
     <p className="error" role="alert">
-      {error}
+      {error.split(/(https?:\/\/\S+)/).map((part, i) =>
+        /^https?:\/\//.test(part) ? (
+          <a key={i} href={part} target="_blank" rel="noreferrer">
+            {part}
+          </a>
+        ) : (
+          part
+        ),
+      )}
     </p>
   ) : null;
 }
@@ -782,11 +791,16 @@ function Connect() {
 }
 function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [usage, setUsage] = useState<Usage | null>(null);
   const [connections, setConnections] = useState<Connection[] | null>(null);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
+    api
+      .usage()
+      .then(setUsage)
+      .catch((e) => setError(message(e)));
     api
       .settings()
       .then(setSettings)
@@ -824,6 +838,37 @@ function SettingsPage() {
         )}
       </div>
       <ErrorLine error={error} />
+      <section className="settings-section">
+        <h2>Your plan</h2>
+        {usage ? (
+          <>
+            <p>{usage.plan === "free" ? "Free" : "Plus"} plan</p>
+            <div className="plan-usage">
+              {(["skills", "characters"] as const).map((key) => (
+                <div key={key}>
+                  <div className="plan-row">
+                    <span>{key === "skills" ? "Skills" : "Characters"}</span>
+                    <span>
+                      {usage[key].toLocaleString("en-US")} /{" "}
+                      {usage.limits[key].toLocaleString("en-US")}
+                    </span>
+                  </div>
+                  <div className="plan-bar">
+                    <div
+                      style={{ width: `${Math.min(100, (usage[key] / usage.limits[key]) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className="muted">Loading plan…</p>
+        )}
+        <a className="plan-link" href="/#pricing">
+          See plans
+        </a>
+      </section>
       {settings && (
         <>
           <section className="settings-section">

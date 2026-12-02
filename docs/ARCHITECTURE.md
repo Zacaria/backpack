@@ -36,7 +36,7 @@ A skill is one Agent Skills `SKILL.md` text (agentskills.io): YAML front matter 
 
 - `name`: lowercase letters, digits and single hyphens, 1–64 chars, must equal the skill name the caller saves under.
 - `description`: 1–1024 chars, says when to use the skill.
-- Whole text ≤ 64 KB. At most 50 skills per user.
+- Whole text ≤ 64 KB per skill. Current versions count toward the [plan limits](../worker/plans.ts): Free 25 skills and 150,000 characters (Unicode code points); Plus 100 skills and 1,000,000. Version history is free. A save past a limit answers 409 `limit_reached` with a message naming the limit and linking to https://bagaj.io/#pricing; a save that does not grow a skill is always accepted. Usage: `GET /api/usage` (`{ plan, skills, characters, limits }`) and the `usage` field of MCP `list_skills`.
 - The base voice skill is `my-voice`. Channel skills are `my-voice-<channel>` (e.g. `my-voice-linkedin-post`, `my-voice-client-email`).
 
 Saving: identical text → no new version (`changed: false`). Otherwise version + 1, and the response carries a unified diff (`diff` package, `createTwoFilesPatch`, file names `<name>/SKILL.md` with `v<old>` / `v<new>` headers, version 1 diffs against an empty text).
@@ -52,6 +52,7 @@ Saving: identical text → no new version (`changed: false`). Otherwise version 
 | DELETE | `/api/skills/:name` | | `{ ok: true }` (skill and all versions) |
 | GET | `/api/skills/:name/versions` | | `{ versions: [{ version, source, note, createdAt }] }` (newest first) |
 | GET | `/api/skills/:name/versions/:version` | | `{ version: { version, content, source, note, createdAt, diff } }` (`diff` against the previous version) |
+| GET | `/api/usage` | | `{ plan, skills, characters, limits: { skills, characters } }` |
 | GET | `/api/settings` | | `{ updateMode, excerpts }` |
 | PUT | `/api/settings` | `{ updateMode?, excerpts? }` | `{ updateMode, excerpts }` |
 | GET | `/api/oauth/request?<authorize params>` | | `{ clientName, redirectUri }` or 400 `{ error }` |
@@ -81,7 +82,7 @@ Same shape as Calmly's tutor connector (`~/repos/remix-of-ai-simplified/workers/
 
 | Tool | Annotations | Input | Result |
 | --- | --- | --- | --- |
-| `list_skills` (List skills) | readOnly true, destructive false, idempotent true, openWorld false | — | skills (name, description, version) + settings |
+| `list_skills` (List skills) | readOnly true, destructive false, idempotent true, openWorld false | — | skills (name, description, version) + settings + usage |
 | `get_skill` (Read a skill) | readOnly true, destructive false, idempotent true, openWorld false | `{ name, version? }` | the full `SKILL.md` text and its version |
 | `save_skill` (Save a skill) | readOnly false, destructive false, idempotent false, openWorld false | `{ name, content, note? }` | version, `changed`, and the diff as a ```diff block, plus the skill's web URL; adds a version unless text is identical |
 | `get_settings` (Get skill settings) | readOnly true, destructive false, idempotent true, openWorld false | — | `updateMode`, `excerpts`, and what each means |

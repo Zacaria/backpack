@@ -1,4 +1,5 @@
 import { createTwoFilesPatch } from "diff";
+import { getUsage, planFor, PLANS, PRICING_URL } from "./plans";
 
 export class DomainError extends Error {
   constructor(
@@ -122,20 +123,49 @@ export async function saveSkill(
         version: old.version,
         diff: "",
       };
+    const plan = await planFor(db, userId),
+      limits = PLANS[plan],
+      length = [...parsed.content].length;
     const now = Date.now(),
       id = old?.id ?? crypto.randomUUID(),
       next = (old?.version ?? 0) + 1;
     const update = old
       ? db
           .prepare(
-            "UPDATE skills SET description=?,content=?,version=?,updatedAt=? WHERE id=? AND userId=? AND version=?",
+            "UPDATE skills SET description=?,content=?,version=?,updatedAt=? WHERE id=? AND userId=? AND version=? AND ((SELECT COALESCE(SUM(length(content)),0) FROM skills WHERE userId=? AND id<>?) + ? <= ? OR ? <= length(content))",
           )
-          .bind(parsed.description, parsed.content, next, now, id, userId, old.version)
+          .bind(
+            parsed.description,
+            parsed.content,
+            next,
+            now,
+            id,
+            userId,
+            old.version,
+            userId,
+            id,
+            length,
+            limits.characters,
+            length,
+          )
       : db
           .prepare(
-            "INSERT INTO skills(id,userId,name,description,content,version,createdAt,updatedAt) SELECT ?,?,?,?,?,1,?,? WHERE (SELECT COUNT(*) FROM skills WHERE userId=?) < 50 ON CONFLICT(userId,name) DO NOTHING",
+            "INSERT INTO skills(id,userId,name,description,content,version,createdAt,updatedAt) SELECT ?,?,?,?,?,1,?,? WHERE (SELECT COUNT(*) FROM skills WHERE userId=?) < ? AND (SELECT COALESCE(SUM(length(content)),0) FROM skills WHERE userId=?) + ? <= ? ON CONFLICT(userId,name) DO NOTHING",
           )
-          .bind(id, userId, name, parsed.description, parsed.content, now, now, userId);
+          .bind(
+            id,
+            userId,
+            name,
+            parsed.description,
+            parsed.content,
+            now,
+            now,
+            userId,
+            limits.skills,
+            userId,
+            length,
+            limits.characters,
+          );
     const insert = db
       .prepare(
         "INSERT INTO skill_versions(skillId,version,content,source,note,createdAt) SELECT ?,?,?,?,?,? WHERE changes()=1",
@@ -155,18 +185,32 @@ export async function saveSkill(
         version: next,
         diff: patch(name, old?.content ?? "", parsed.content, next - 1, next),
       };
+    const current = await db
+      .prepare("SELECT * FROM skills WHERE userId=? AND name=?")
+      .bind(userId, name)
+      .first<Skill>();
+    // A changed target means the optimistic write lost a race, not necessarily a limit.
     if (
-      !old &&
-      Number(
-        (
-          await db
-            .prepare("SELECT COUNT(*) AS n FROM skills WHERE userId=?")
-            .bind(userId)
-            .first<{ n: number }>()
-        )?.n,
-      ) >= 50
+      (!old && current) ||
+      (old && (!current || current.id !== old.id || current.version !== old.version))
     )
-      throw new DomainError(409, "limit_reached", "You can save at most 50 skills.");
+      continue;
+    const usage = await getUsage(db, userId);
+    const planName = plan === "free" ? "free" : "Plus";
+    const fmt = (n: number) => n.toLocaleString("en-US");
+    if (!old && usage.skills >= limits.skills)
+      throw new DomainError(
+        409,
+        "limit_reached",
+        `Your ${planName} plan holds ${fmt(limits.skills)} skills and you already have ${fmt(usage.skills)}. Delete a skill or see plans: ${PRICING_URL}`,
+      );
+    const total = usage.characters - (old ? [...old.content].length : 0) + length;
+    if (total > limits.characters && (!old || length > [...old.content].length))
+      throw new DomainError(
+        409,
+        "limit_reached",
+        `This save would bring your skills to ${fmt(total)} characters; your ${planName} plan holds ${fmt(limits.characters)}. Shorten or delete a skill, or see plans: ${PRICING_URL}`,
+      );
   }
   throw new DomainError(409, "conflict", "The skill changed concurrently. Please retry.");
 }

@@ -15,6 +15,12 @@ export type VersionSummary = {
 };
 export type Version = VersionSummary & { content: string; diff: string };
 export type Settings = { updateMode: "auto" | "confirm"; excerpts: boolean };
+export type Usage = {
+  plan: "free" | "plus";
+  skills: number;
+  characters: number;
+  limits: { skills: number; characters: number };
+};
 export type Connection = {
   clientId: string;
   clientName: string;
@@ -91,6 +97,7 @@ export const api = {
     request<{ versions: VersionSummary[] }>(`${skillPath(name)}/versions`),
   version: (name: string, version: number) =>
     request<{ version: Version }>(`${skillPath(name)}/versions/${version}`),
+  usage: () => request<Usage>("/api/usage"),
   settings: () => request<Settings>("/api/settings"),
   saveSettings: (settings: Partial<Settings>) =>
     request<Settings>("/api/settings", "PUT", settings),

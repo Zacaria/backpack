@@ -1,4 +1,5 @@
 import type { Env } from "./index";
+import { getUsage } from "./plans";
 import { consent, validateRequest } from "./oauth";
 import {
   DomainError,
@@ -29,6 +30,8 @@ export async function handleApi(
       method = request.method;
     if (path === "/api/me" && method === "GET")
       return Response.json({ user: { id: user.id, email: user.email, name: user.name } });
+    if (path === "/api/usage" && method === "GET")
+      return Response.json(await getUsage(env.DB, user.id));
     if (path === "/api/skills" && method === "GET")
       return Response.json({ skills: await listSkills(env.DB, user.id) });
     if (path === "/api/settings" && method === "GET")

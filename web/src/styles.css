@@ -96,6 +96,7 @@ pre {
 }
 .error {
   color: #9e3732;
+  overflow-wrap: anywhere;
   background: #fcf1ee;
   border: 1px solid #ebccc6;
   border-radius: 6px;
@@ -497,7 +498,9 @@ pre {
   list-style: decimal;
   padding-left: 22px;
 }
-.markdown a {
+.markdown a,
+.error a,
+.plan-link {
   color: #1f4d3a;
   text-decoration: underline;
 }
@@ -705,6 +708,26 @@ pre {
 }
 .settings-section h2 {
   font-size: 1rem;
+}
+.plan-usage {
+  max-width: 440px;
+  margin: 18px 0;
+}
+.plan-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+.plan-bar {
+  height: 4px;
+  background: #e1e5dc;
+  margin: 8px 0 16px;
+}
+.plan-bar > div {
+  height: 100%;
+  background: #1f4d3a;
 }
 .radio-stack {
   display: grid;
