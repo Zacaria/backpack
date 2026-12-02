@@ -106,8 +106,8 @@ export function How() {
             <img
               src="/landing/consent.webp"
               alt="Bagaj consent screen"
-              width="1120"
-              height="1040"
+              width="1040"
+              height="1138"
               loading="lazy"
               decoding="async"
             />

@@ -4,6 +4,7 @@
 @import "@fontsource-variable/jetbrains-mono/wght.css";
 
 :root {
+  color-scheme: dark;
   --ink: #0b0d0b;
   --ink-2: #131713;
   --ink-3: #1b201b;

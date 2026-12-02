@@ -495,6 +495,14 @@
   .lp .connect-grid img {
     max-width: 300px;
   }
+  .lp .settings-visual {
+    padding: 20px 0 0;
+    border-width: 1px 0 0;
+  }
+  .lp .settings-visual .visual-label,
+  .lp .settings-visual pre {
+    padding: 0 20px;
+  }
   .lp .skill-text {
     max-height: 260px;
   }

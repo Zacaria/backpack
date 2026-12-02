@@ -274,14 +274,17 @@ export function Landing({
           <div className="settings-visual">
             <div className="visual-label">get_settings()</div>
             <pre>{'{"updateMode":"auto","excerpts":false}'}</pre>
-            <img
-              src="/landing/settings.webp"
-              alt="Bagaj settings"
-              width="1400"
-              height="672"
-              loading="lazy"
-              decoding="async"
-            />
+            <picture>
+              <source media="(max-width: 760px)" srcSet="/landing/settings-390.webp" />
+              <img
+                src="/landing/settings.webp"
+                alt="Bagaj settings"
+                width="1240"
+                height="618"
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
           </div>
         </section>
         <section id="pricing" className="lp-section pricing-section">
