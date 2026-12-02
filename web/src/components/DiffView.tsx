@@ -26,7 +26,7 @@ export function DiffView({ diff }: { diff: string }) {
     });
   return (
     <div className="diff" aria-label="Changes">
-      <div className="diff-inner">
+      <div>
         {lines.map(({ line, i, kind, a, b }) => (
           <motion.div
             key={i}

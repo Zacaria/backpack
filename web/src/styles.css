@@ -527,14 +527,12 @@ pre {
     Consolas,
     monospace;
 }
-.diff-inner {
-  min-width: max-content;
-}
 .diff-line {
   display: grid;
-  grid-template-columns: 42px 42px auto;
-  white-space: pre;
-  padding-right: 20px;
+  grid-template-columns: 42px 42px minmax(0, 1fr);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-right: 12px;
 }
 .diff-line.added {
   background: #e8f5e9;
@@ -590,6 +588,8 @@ pre {
 }
 .full-text {
   overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   background: white;
   border: 1px solid #e1e6dd;
   border-radius: 6px;
@@ -660,6 +660,10 @@ pre {
   display: flex;
   gap: 10px;
   margin-top: 10px;
+}
+.copy-row .input {
+  flex: 1;
+  min-width: 0;
 }
 .connect-section {
   max-width: 720px;
@@ -868,17 +872,17 @@ pre {
     font-size: 2.5rem;
   }
   .history-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .version-list {
     display: flex;
     overflow-x: auto;
   }
   .version-item {
-    min-width: 160px;
+    flex: 0 0 220px;
   }
   .other-connect {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .save-row {
     flex-wrap: wrap;
