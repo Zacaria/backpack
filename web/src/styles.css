@@ -68,9 +68,14 @@ pre {
   font-weight: 700;
   letter-spacing: -0.06em;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
 }
-.wordmark span {
-  color: #547c61;
+.wordmark-mark {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
 }
 .eyebrow {
   color: #66806b;

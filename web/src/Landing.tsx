@@ -211,7 +211,8 @@ export function Landing({
     <div className="lp">
       <header className="lp-nav">
         <a href="#hero" className="lp-wordmark">
-          Bagaj<span>.</span>
+          <img className="wordmark-mark" src="/brand/bagaj-mark-on-dark.svg" alt="" />
+          Bagaj
         </a>
         <nav aria-label="Main navigation">
           <a className="lp-nav-link" href="#how">

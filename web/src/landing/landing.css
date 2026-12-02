@@ -26,12 +26,14 @@
   backdrop-filter: blur(18px);
 }
 .lp-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
   font: 500 2rem/1 var(--serif);
   letter-spacing: -0.05em;
   text-decoration: none;
   white-space: nowrap;
 }
-.lp-wordmark span,
 .lp h2 em {
   color: var(--tag);
 }
