@@ -10,13 +10,27 @@ Bagaj saves and serves skills through MCP so that your own AI agent can use them
 
 ## Personal use is free, business use needs an agreement
 
-Bagaj is free for personal use, within the limits shown on the pricing page. We may change these limits or add a paid plan, and we will show any change on that page.
+Bagaj is free for personal use, within the limits shown on the pricing page. We may change these limits, and we will show any change on that page.
 
 Personal use means you use Bagaj for yourself, for your own writing, outside any job, company or paid client work.
 
-Business use means you use Bagaj in the course of a job, a company, a freelance activity or for a client, or you let others use it on your behalf. Business use needs a separate agreement with HaveSomeCode. Write to z@havesomecode.io and we will agree terms together.
+Business use means you use Bagaj in the course of a job, a company, a freelance activity or for a client, or you let others use it on your behalf. Plus is not a business plan. Business use needs a separate agreement with HaveSomeCode. Write to z@havesomecode.io and we will agree terms together.
 
 Until that agreement is signed, do not use Bagaj for business use.
+
+## Plus, the paid plan
+
+Plus is a monthly subscription for personal use. It raises the number of skills and the storage you can use, as shown on the pricing page. It costs €4 per month, and the price is shown before you pay.
+
+**Billing.** You pay when you subscribe, then every month on the same date. Payments go through our payment provider, and we do not see or store your card number. If a payment fails, we may suspend Plus until it goes through.
+
+**Cancelling.** You can cancel at any time from your account or by writing to z@havesomecode.io. Plus stays active until the end of the month you have already paid for, and then does not renew.
+
+**After you cancel.** Your account returns to the free plan. If you have more skills or more content than the free limits allow, nothing is deleted. Your skills stay readable and your agent can still use them, but Bagaj refuses new saves until you are back within the free limits or subscribe again.
+
+**Price changes.** If the price of Plus changes, we tell you by email before your next payment. You can cancel before it applies.
+
+**Refunds.** If you live in the European Union, you can withdraw from your Plus subscription within 14 days of subscribing and get a full refund. Write to z@havesomecode.io, and we refund the same payment method within 14 days. Outside that period, we do not refund the month in progress.
 
 ## Your account and content
 
