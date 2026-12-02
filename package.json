@@ -1,0 +1,51 @@
+{
+  "name": "backpack",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --import tsx --test --test-force-exit tests/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "db:migrate:local": "wrangler d1 migrations apply backpack --local",
+    "db:migrate:remote": "wrangler d1 migrations apply backpack --remote",
+    "worker:dev": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler d1 migrations apply backpack --remote && wrangler deploy"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "better-auth": "1.7.18",
+    "diff": "^9.0.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.86.0",
+    "miniflare": "4.20260730.0",
+    "motion": "^14.14.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "react-router": "^8.5.3",
+    "tailwind-merge": "^3.4.0",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.1",
+    "wrangler": "^4.170.0"
+  },
+  "allowScripts": {
+    "workerd@1.20260730.1": true,
+    "workerd@1.20261129.1": true,
+    "esbuild@0.28.2": true
+  }
+}

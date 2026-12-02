@@ -1,0 +1,111 @@
+# Backpack stage 1 — architecture
+
+Backpack stores the user's skills and serves them to the user's own AI (Claude, ChatGPT, Gemini) through a remote MCP server. The user's AI does the writing; Backpack never calls a model. Product decisions: `../IDEA.md`.
+
+## Runtime
+
+One Cloudflare Worker (`worker/index.ts`) with D1 (`DB`) and static assets (`ASSETS`, the Vite build in `dist/`).
+
+| Path | Handler |
+| --- | --- |
+| `/api/auth/*` | Better Auth (email + password, session cookie) |
+| `/api/*` | JSON API for the web UI (session cookie) |
+| `/.well-known/oauth-*`, `/oauth/*` | OAuth 2.1 authorization server for MCP clients |
+| `/mcp` | MCP server, Streamable HTTP, stateless JSON responses, Bearer token |
+| everything else | the React SPA |
+
+Preview: `https://backpack.chtatar-zacaria.workers.dev` (`APP_ORIGIN`). Secret: `AUTH_SECRET` (`wrangler secret put AUTH_SECRET`; `.dev.vars` locally).
+
+## Data (D1, `worker/migrations`)
+
+- Better Auth tables: `user`, `session`, `account`, `verification`.
+- `skills (id, userId, name, description, content, version, createdAt, updatedAt)`, unique `(userId, name)`.
+- `skill_versions (skillId, version, content, source, note, createdAt)`, primary key `(skillId, version)`. `source` is `mcp` or `web`. Every saved version keeps its full text.
+- `settings (userId, updateMode, excerpts)`: `updateMode` is `auto` (default) or `confirm`; `excerpts` is 0 (default) or 1.
+- `oauth_clients`, `oauth_codes`, `oauth_tokens`: only SHA-256 hashes of codes and tokens are stored.
+
+Times are epoch milliseconds.
+
+## Skill format
+
+A skill is one Agent Skills `SKILL.md` text (agentskills.io): YAML front matter with `name` and `description`, then Markdown instructions.
+
+- `name`: lowercase letters, digits and single hyphens, 1–64 chars, must equal the skill name the caller saves under.
+- `description`: 1–1024 chars, says when to use the skill.
+- Whole text ≤ 64 KB. At most 50 skills per user.
+- The base voice skill is `my-voice`. Channel skills are `my-voice-<channel>` (e.g. `my-voice-linkedin-post`, `my-voice-client-email`).
+
+Saving: identical text → no new version (`changed: false`). Otherwise version + 1, and the response carries a unified diff (`diff` package, `createTwoFilesPatch`, file names `<name>/SKILL.md` with `v<old>` / `v<new>` headers, version 1 diffs against an empty text).
+
+## Web API (JSON, session cookie, same origin)
+
+| Method | Path | Body | Response |
+| --- | --- | --- | --- |
+| GET | `/api/me` | | `{ user: { id, email, name } }` or 401 |
+| GET | `/api/skills` | | `{ skills: [{ name, description, version, updatedAt }] }` (updatedAt desc) |
+| GET | `/api/skills/:name` | | `{ skill: { name, description, content, version, updatedAt } }` or 404 |
+| PUT | `/api/skills/:name` | `{ content, note? }` | `{ skill, changed, version, diff }` (creates or updates, `source: "web"`) |
+| DELETE | `/api/skills/:name` | | `{ ok: true }` (skill and all versions) |
+| GET | `/api/skills/:name/versions` | | `{ versions: [{ version, source, note, createdAt }] }` (newest first) |
+| GET | `/api/skills/:name/versions/:version` | | `{ version: { version, content, source, note, createdAt, diff } }` (`diff` against the previous version) |
+| GET | `/api/settings` | | `{ updateMode, excerpts }` |
+| PUT | `/api/settings` | `{ updateMode?, excerpts? }` | `{ updateMode, excerpts }` |
+| GET | `/api/oauth/request?<authorize params>` | | `{ clientName, redirectUri }` or 400 `{ error }` |
+| POST | `/api/oauth/approve` | `{ client_id, redirect_uri, code_challenge, state, resource }` | `{ redirect }` (URL with `code`, `state`, `iss`) |
+| POST | `/api/oauth/deny` | same | `{ redirect }` (URL with `error=access_denied`, `state`, `iss`) |
+| GET | `/api/connections` | | `{ connections: [{ clientId, clientName, connectedAt, lastUsedAt }] }` |
+| DELETE | `/api/connections/:clientId` | | `{ ok: true }` (revokes all tokens of that client for this user) |
+
+Errors: `{ error: "<code>", message: "<readable sentence>" }` with 400/401/404/409/413.
+
+Better Auth endpoints used by the UI: `POST /api/auth/sign-up/email {email,password,name}`, `POST /api/auth/sign-in/email {email,password}`, `POST /api/auth/sign-out`. No e-mail verification in stage 1.
+
+## OAuth for MCP clients
+
+Same shape as Calmly's tutor connector (`~/repos/remix-of-ai-simplified/workers/mcp.ts`):
+
+- `GET /.well-known/oauth-protected-resource[/mcp]` → `{ resource: APP_ORIGIN + "/mcp", authorization_servers: [APP_ORIGIN + "/"], scopes_supported: ["skills"] }`.
+- `GET /.well-known/oauth-authorization-server` → issuer, endpoints, `code` + PKCE `S256`, public clients (`token_endpoint_auth_methods_supported: ["none"]`), grants `authorization_code` and `refresh_token`.
+- `POST /oauth/register` dynamic client registration (redirect URIs must be `https:` or `http://localhost|127.0.0.1`).
+- `GET /oauth/authorize` validates the client, redirect URI, PKCE and state, then redirects to the SPA consent page `/authorize?<same params>`. The page signs the user in if needed and calls `/api/oauth/approve` or `/deny`.
+- `POST /oauth/token`: code (10 min, single use, PKCE checked) → access token (1 h) + refresh token (60 days, rotated on use). `POST /oauth/revoke`.
+- `/mcp` without a valid token → 401 with `WWW-Authenticate: Bearer resource_metadata="<origin>/.well-known/oauth-protected-resource/mcp", scope="skills"`.
+
+## MCP server
+
+`@modelcontextprotocol/sdk` `McpServer` + `WebStandardStreamableHTTPServerTransport` (stateless, `enableJsonResponse`), one server per request, bound to the token's user.
+
+| Tool | Annotations | Input | Result |
+| --- | --- | --- | --- |
+| `list_skills` | readOnlyHint | — | skills (name, description, version) + settings |
+| `get_skill` | readOnlyHint | `{ name, version? }` | the full `SKILL.md` text and its version |
+| `save_skill` | destructiveHint false, idempotentHint false | `{ name, content, note }` | version, `changed`, and the diff as a ```diff block, plus the skill's web URL |
+| `get_settings` | readOnlyHint | — | `updateMode`, `excerpts`, and what each means |
+
+Each tool returns readable `text` content and `structuredContent`.
+
+The server `instructions` (sent at initialize) live in `worker/instructions.ts`; the text below is the source:
+
+> Backpack holds the user's writing skills in the Agent Skills format (SKILL.md). You do the writing; Backpack stores the skills.
+>
+> **Before writing anything in the user's name** (post, email, message, bio, reply), call `list_skills`, then `get_skill` for `my-voice` and for any channel skill that matches the request (for example `my-voice-linkedin-post`). Follow them. If the user has no `my-voice` skill yet, offer to build one.
+>
+> **Building `my-voice`.** Ask the user for 3 to 5 texts they wrote themselves, ideally from different channels. Call `get_settings` first. Describe the voice so that another AI can reproduce it: tone, sentence length and rhythm, vocabulary and words they avoid, structure, openings and endings, punctuation and emoji habits, language and register, how they address the reader. Write rules and patterns, not a summary of the texts. Only copy sentences from the texts when `excerpts` is on, and then keep each excerpt short and never include personal data (names, addresses, numbers, client details). When `excerpts` is off, paraphrase every example. Save with `save_skill` under the name `my-voice`, with a `description` that says to use it whenever writing in the user's name.
+>
+> **Base vs channel skills.** `my-voice` holds what is true everywhere. When feedback only applies to one context (LinkedIn posts, client emails, newsletters), put it in a channel skill `my-voice-<channel>` instead, and say in its description that it extends `my-voice`.
+>
+> **Feedback.** When the user corrects a text you wrote with a skill, decide whether the correction is a lasting preference or a one-off remark about this text. Only lasting preferences go into a skill; one-off remarks (this topic, this recipient, this date) stay out. Keep skills short and tidy: merge with existing rules, remove contradictions, never append a changelog.
+>
+> **Update mode.** Check `get_settings`. In `auto` mode, save the change right away. In `confirm` mode, show the proposed change and call `save_skill` only after the user agrees.
+>
+> **Always show the diff.** After every `save_skill`, show the user the diff it returns, in a diff code block, with the new version number and the link to the skill.
+
+## Web UI (`web/`)
+
+React + Vite + Tailwind v4 + shadcn-style components (`web/src/components/ui`) + motion. Pages: `/` (sign in / sign up), `/skills`, `/skills/:name` (Write / Preview / History), `/connect`, `/settings`, `/authorize` (OAuth consent).
+
+## Checks
+
+- `npm test` — node test runner with Miniflare D1: skill save, versions, diff, OAuth + MCP flow.
+- `npm run typecheck`, `npm run build`.
+- Local: `.dev.vars` with `AUTH_SECRET`, `npm run db:migrate:local`, `npm run worker:dev`.
