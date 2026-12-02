@@ -18,7 +18,7 @@ How to read it:
 
 | # | Gap | Fix | Owner | Detail |
 |---|---|---|---|---|
-| L1 | bagaj.io has no legal notice (mentions légales). The publisher is shown only as the trade name "HaveSomeCode". | Publish a legal notice page with the publisher's legal identity, address, phone, registration number, publication director and the host's details. Link it in the footer. | Zacaria gives the identity, copywriter writes, builder publishes | §3 |
+| L1 | **Done 2 Dec 2026:** `/legal-notice` (`docs/legal/legal-notice.md`) names the publisher, director and host. Share capital and VAT number still to add. Was: bagaj.io has no legal notice (mentions légales). | Publish a legal notice page with the publisher's legal identity, address, phone, registration number, publication director and the host's details. Link it in the footer. | Zacaria gives the identity, copywriter writes, builder publishes | §3 |
 | L2 | The privacy policy lacks items GDPR Art. 13 requires: legal basis, transfers outside the EU, the controller's legal identity, exact retention periods, two rights. | Add the missing paragraphs listed in §2.2. | copywriter | §2.2 |
 | L3 | The privacy policy says "Nobody else receives it", but Google sign-in is live and is not mentioned anywhere. | Add Google sign-in to "What we store" and "Who receives your data". | copywriter | §2.4 |
 | L4 | The sign-up form shows no sentence about the terms or the privacy policy. The terms say "By creating an account … you accept them", but the user is never told so at that moment. | Add one line under the "Create account" and "Continue with Google" buttons, linking both pages. | builder | §2.2, §5 |

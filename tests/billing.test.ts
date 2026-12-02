@@ -34,8 +34,10 @@ test("Stripe subscription lifecycle, checkout, sync, and withdrawal", async (t) 
     cancel_at_period_end: false,
     start_date: now,
     metadata: { userId: user.user.id },
+    items: { data: [{ price: { id: "price_synthetic", lookup_key: "bagaj_plus_monthly_eur" } }] },
   };
   const calls: { path: string; method: string; params: URLSearchParams; key: string | null }[] = [];
+  let refunded = false;
   const original = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
     const url = new URL(
@@ -63,6 +65,8 @@ test("Stripe subscription lifecycle, checkout, sync, and withdrawal", async (t) 
           { id: "in_zero", payment_intent: null, amount_paid: 0 },
         ],
       });
+    if (url.pathname === "/v1/refunds" && method === "GET")
+      return Response.json({ data: refunded ? [{ status: "succeeded" }] : [] });
     if (url.pathname === "/v1/refunds") return Response.json({ id: "re_synthetic" });
     if (url.pathname === "/v1/subscriptions/sub_synthetic") {
       if (method === "POST")
@@ -203,11 +207,10 @@ test("Stripe subscription lifecycle, checkout, sync, and withdrawal", async (t) 
   const withdrawn: any = await (await f.call("/api/billing/withdraw", "POST", {}, cookie)).json();
   assert.equal(withdrawn.refunded, 400);
   assert.ok(withdrawn.withdrawnAt);
-  assert.equal(calls.find((c) => c.path === "/v1/refunds")?.key, "withdraw-in_synthetic");
-  assert.equal(
-    calls.find((c) => c.path === "/v1/refunds")?.params.get("payment_intent"),
-    "pi_synthetic",
-  );
+  const refunds = calls.filter((c) => c.path === "/v1/refunds" && c.method === "POST");
+  assert.equal(refunds.length, 1);
+  assert.equal(refunds[0].key, "withdraw-in_synthetic");
+  assert.equal(refunds[0].params.get("payment_intent"), "pi_synthetic");
   assert.equal(
     (
       await f.DB.prepare("SELECT withdrawnAt FROM subscriptions WHERE userId=?")
@@ -236,6 +239,17 @@ test("Stripe subscription lifecycle, checkout, sync, and withdrawal", async (t) 
     nextCheckout.params.get("subscription_data[metadata][previousSubscriptionId]"),
     "sub_synthetic",
   );
+  // A withdrawal retried after the refund went through but the cancellation failed.
+  await f.DB.prepare("UPDATE subscriptions SET status='active',withdrawnAt=NULL WHERE userId=?")
+    .bind(user.user.id)
+    .run();
+  refunded = true;
+  const deletes = calls.filter((c) => c.method === "DELETE").length;
+  const retried = await f.call("/api/billing/withdraw", "POST", {}, cookie);
+  assert.equal(retried.status, 200);
+  assert.equal(((await retried.json()) as any).refunded, 400);
+  assert.equal(calls.filter((c) => c.path === "/v1/refunds" && c.method === "POST").length, 1);
+  assert.equal(calls.filter((c) => c.method === "DELETE").length, deletes + 1);
   await f.DB.prepare(
     "UPDATE subscriptions SET status='active',withdrawnAt=NULL,startedAt=? WHERE userId=?",
   )
@@ -263,6 +277,7 @@ test("subscription identity ordering rejects stale events and delayed sync", asy
     cancel_at_period_end: false,
     start_date: now - 100,
     metadata: { userId: user.user.id },
+    items: { data: [{ price: { id: "price_synthetic", lookup_key: "bagaj_plus_monthly_eur" } }] },
   };
   const fresh = { ...old, id: "sub_new", status: "active", start_date: now - 10 };
   let response = old;
@@ -281,6 +296,8 @@ test("subscription identity ordering rejects stale events and delayed sync", asy
       typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
     );
     if (url.hostname !== "api.stripe.com") return original(input, init);
+    // Stale "active" events below concern subscriptions that Stripe has already ended.
+    if (url.pathname.startsWith("/v1/subscriptions/")) return Response.json({ status: "canceled" });
     if (delay) {
       const snapshot = response;
       arrived!();
@@ -455,6 +472,7 @@ test("delayed sync cannot overwrite newer state of the same subscription", async
     current_period_end: now + 100,
     cancel_at_period_end: false,
     metadata: { userId: user.user.id },
+    items: { data: [{ price: { id: "price_synthetic", lookup_key: "bagaj_plus_monthly_eur" } }] },
   };
   await upsertSubscription(f.env, sub, undefined, now);
   let release!: () => void;
@@ -488,4 +506,128 @@ test("delayed sync cannot overwrite newer state of the same subscription", async
   release();
   await sync;
   assert.equal((await subscriptionFor(f.DB, user.user.id))?.cancelAtPeriodEnd, 1);
+});
+
+test("shared Stripe account: foreign events are ignored and a duplicate subscription is refunded and cancelled", async (t) => {
+  const { createHmac } = await import("node:crypto");
+  const f = await fixture(t, {
+    STRIPE_SECRET_KEY: "sk_test_dup",
+    STRIPE_WEBHOOK_SECRET: "whsec_dup",
+  });
+  const cookie = await f.account("dup@example.test");
+  const user: any = await (await f.call("/api/me", "GET", undefined, cookie)).json();
+  const now = Math.floor(Date.now() / 1000);
+  const plus = { data: [{ price: { id: "price_plus", lookup_key: "bagaj_plus_monthly_eur" } }] };
+  const mk = (id: string, customer: string, start: number, userId = user.user.id): any => ({
+    id,
+    customer,
+    status: "active",
+    current_period_end: start + 2592000,
+    cancel_at_period_end: false,
+    start_date: start,
+    metadata: { userId },
+    items: plus,
+  });
+  const stripeSubs: Record<string, any> = {
+    sub_A: mk("sub_A", "cus_A", now),
+    sub_B: mk("sub_B", "cus_B", now + 5),
+  };
+  const calls: { path: string; method: string; key: string | null }[] = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(
+      typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+    );
+    if (url.hostname !== "api.stripe.com") return original(input, init);
+    const method = init?.method ?? "GET";
+    calls.push({
+      path: url.pathname,
+      method,
+      key: new Headers(init?.headers).get("Idempotency-Key"),
+    });
+    if (url.pathname === "/v1/invoices") {
+      assert.equal(url.searchParams.get("subscription"), "sub_B");
+      return Response.json({ data: [{ id: "in_B", payment_intent: "pi_B", amount_paid: 400 }] });
+    }
+    if (url.pathname === "/v1/refunds" && method === "GET") return Response.json({ data: [] });
+    if (url.pathname === "/v1/refunds") return Response.json({ id: "re_B" });
+    const sub = stripeSubs[url.pathname.replace("/v1/subscriptions/", "")];
+    if (sub) {
+      if (method === "DELETE") sub.status = "canceled";
+      return Response.json(sub);
+    }
+    throw new Error(`Unexpected Stripe path ${method} ${url.pathname}`);
+  };
+  t.after(() => {
+    globalThis.fetch = original;
+  });
+  async function event(type: string, object: unknown, created = now) {
+    const raw = JSON.stringify({ type, created, data: { object } });
+    const sig = createHmac("sha256", "whsec_dup").update(`${now}.${raw}`).digest("hex");
+    return (await import("../worker/index")).default.fetch(
+      new Request("http://localhost:8787/api/stripe/webhook", {
+        method: "POST",
+        body: raw,
+        headers: { "Stripe-Signature": `t=${now},v1=${sig}` },
+      }),
+      f.env,
+    );
+  }
+  const rows = async () =>
+    (await f.DB.prepare("SELECT subscriptionId,status FROM subscriptions").all<any>()).results;
+  const plan = async () =>
+    ((await (await f.call("/api/usage", "GET", undefined, cookie)).json()) as any).plan;
+
+  // Another product on the shared account: unknown user, or a Bagaj user id on a foreign price.
+  const foreignUser = mk("sub_X", "cus_X", now, "calmly_user_123");
+  assert.equal((await event("customer.subscription.created", foreignUser)).status, 200);
+  const foreignPrice = {
+    ...mk("sub_Y", "cus_Y", now),
+    items: { data: [{ price: { id: "price_other", lookup_key: "calmly_monthly" } }] },
+  };
+  assert.equal((await event("customer.subscription.updated", foreignPrice)).status, 200);
+  assert.equal(
+    (
+      await event("checkout.session.completed", {
+        mode: "subscription",
+        subscription: "sub_X",
+        client_reference_id: "calmly_user_123",
+      })
+    ).status,
+    200,
+  );
+  assert.deepEqual(await rows(), []);
+  assert.equal(calls.length, 0);
+  assert.equal(await plan(), "free");
+
+  // Two checkouts opened in two tabs, both paid.
+  assert.equal((await event("customer.subscription.created", stripeSubs.sub_A)).status, 200);
+  assert.equal(
+    (await event("customer.subscription.created", stripeSubs.sub_B, now + 5)).status,
+    200,
+  );
+  assert.deepEqual(await rows(), [{ subscriptionId: "sub_A", status: "active" }]);
+  const refund = calls.find((c) => c.path === "/v1/refunds" && c.method === "POST");
+  assert.equal(refund?.key, "duplicate-in_B");
+  assert.deepEqual(
+    calls.filter((c) => c.method === "DELETE").map((c) => c.path),
+    ["/v1/subscriptions/sub_B"],
+  );
+  assert.ok(
+    calls.findIndex((c) => c.method === "POST" && c.path === "/v1/refunds") <
+      calls.findIndex((c) => c.method === "DELETE"),
+  );
+
+  // Later events about the cancelled duplicate change nothing and call nothing new.
+  const before = calls.length;
+  await event("customer.subscription.updated", { ...stripeSubs.sub_B, status: "active" }, now + 6);
+  await event("customer.subscription.deleted", stripeSubs.sub_B, now + 7);
+  assert.equal(calls.filter((c) => c.method !== "GET").length, 2);
+  assert.ok(calls.slice(before).every((c) => c.method === "GET"));
+  assert.deepEqual(await rows(), [{ subscriptionId: "sub_A", status: "active" }]);
+  assert.equal(await plan(), "plus");
+
+  // The kept subscription can still be cancelled from Settings.
+  assert.equal((await f.call("/api/billing/cancel", "POST", {}, cookie)).status, 200);
+  assert.ok(calls.some((c) => c.path === "/v1/subscriptions/sub_A" && c.method === "POST"));
 });

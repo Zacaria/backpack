@@ -14,7 +14,7 @@ One Cloudflare Worker (`worker/index.ts`) with D1 (`DB`) and static assets (`ASS
 | `/.well-known/oauth-*`, `/oauth/*` | OAuth 2.1 authorization server for MCP clients |
 | `/.well-known/openai-apps-challenge` | OpenAI Apps domain verification (GET) |
 | `/mcp` | MCP server, Streamable HTTP, stateless JSON responses, Bearer token |
-| `/privacy`, `/terms`, `/support` | static legal HTML generated from `docs/legal` |
+| `/privacy`, `/terms`, `/support`, `/legal-notice` | static legal HTML generated from `docs/legal` |
 | everything else | the React SPA |
 
 Production: `https://bagaj.io` (`APP_ORIGIN`, Workers Custom Domain). `ALT_ORIGINS` lists extra origins served with their own OAuth metadata, so `https://backpack.chtatar-zacaria.workers.dev` keeps working for existing connections. Secret: `AUTH_SECRET` (`wrangler secret put AUTH_SECRET`; `.dev.vars` locally).
@@ -34,7 +34,7 @@ Times are epoch milliseconds.
 
 Plus uses Stripe with optional `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`; both are required to enable billing. `PLUS_TESTERS` optionally restricts checkout to a comma-separated email allowlist and hides public availability. The `subscriptions` table stores subscription status, period and withdrawal timestamps, and the latest Stripe event timestamp. Stripe API requests pin version `2024-06-20`.
 
-`GET /api/plus` reports public availability. Authenticated `GET /api/usage` includes billing status; `POST /api/billing/checkout`, `/sync`, `/cancel`, `/resume`, and `/withdraw` manage a subscription. `POST /api/stripe/webhook` verifies Stripe signatures and handles `checkout.session.completed` and `customer.subscription.created`, `.updated`, and `.deleted` events.
+`GET /api/plus` reports public availability. Authenticated `GET /api/usage` includes billing status; `POST /api/billing/checkout`, `/sync`, `/cancel`, `/resume`, and `/withdraw` manage a subscription. `POST /api/stripe/webhook` verifies Stripe signatures and handles `checkout.session.completed` and `customer.subscription.created`, `.updated`, and `.deleted` events. The Stripe account is shared with other HaveSomeCode products: events for a subscription without the `bagaj_plus_monthly_eur` price, or for a user id Bagaj does not know, are acknowledged (200) and ignored. A user holds one subscription: a second active one (two checkouts paid from two tabs) is refunded and cancelled at once, and the first one stays. Refunds (withdrawal or duplicate) skip a payment that already has a refund, so a retried request does not fail.
 
 ## Usage measurement
 

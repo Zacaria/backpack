@@ -32,7 +32,14 @@ type StripeSubscription = {
   cancel_at_period_end: boolean;
   start_date: number;
   metadata?: { userId?: string; previousSubscriptionId?: string };
+  items?: { data?: { price?: { lookup_key?: string | null } }[] };
 };
+const PRICE_KEY = "bagaj_plus_monthly_eur";
+// The Stripe account is shared with other HaveSomeCode products: only the Plus price is ours.
+const isPlus = (sub: StripeSubscription) =>
+  !!sub.items?.data?.some((item) => item.price?.lookup_key === PRICE_KEY);
+const knownUser = async (db: D1Database, id: unknown) =>
+  typeof id === "string" && !!(await db.prepare("SELECT 1 FROM user WHERE id=?").bind(id).first());
 export const subscriptionFor = (db: D1Database, userId: string) =>
   db.prepare("SELECT * FROM subscriptions WHERE userId=?").bind(userId).first<SubscriptionRow>();
 export async function billingUsage(env: Env, user: { id: string; email: string }) {
@@ -89,7 +96,7 @@ let priceCache: { key: string; id: string } | undefined;
 async function ensurePrice(env: Env) {
   if (priceCache && priceCache.key === env.STRIPE_SECRET_KEY) return priceCache.id;
   const prices = await stripe<{ data: { id: string }[] }>(env, "prices", "GET", {
-    "lookup_keys[]": "bagaj_plus_monthly_eur",
+    "lookup_keys[]": PRICE_KEY,
     active: "true",
   });
   const price =
@@ -99,7 +106,7 @@ async function ensurePrice(env: Env) {
       currency: "eur",
       "recurring[interval]": "month",
       "product_data[name]": "Bagaj Plus",
-      lookup_key: "bagaj_plus_monthly_eur",
+      lookup_key: PRICE_KEY,
     }));
   priceCache = { key: env.STRIPE_SECRET_KEY!, id: price.id };
   return price.id;
@@ -119,6 +126,7 @@ export async function upsertSubscription(
     .first<SubscriptionRow>();
   const userId = sub.metadata?.userId || fallbackUser || existing?.userId;
   if (!userId || (existing && existing.userId !== userId)) return;
+  if (!isPlus(sub) || !(await knownUser(env.DB, userId))) return;
   // Stripe timestamps have second precision. The predecessor metadata binds a same-second
   // replacement to the subscription from which checkout was started. The optional snapshot
   // also prevents an in-flight API response from replacing state that changed meanwhile.
@@ -128,7 +136,8 @@ export async function upsertSubscription(
     WHERE (excluded.lastEventAt=0 OR excluded.lastEventAt>=subscriptions.lastEventAt)
       AND ((excluded.subscriptionId=subscriptions.subscriptionId AND subscriptions.withdrawnAt IS NULL)
         OR (excluded.subscriptionId!=subscriptions.subscriptionId AND
-          (excluded.startedAt>subscriptions.startedAt OR (excluded.startedAt=subscriptions.startedAt AND ?=subscriptions.subscriptionId AND subscriptions.status NOT IN ('active','trialing','past_due')))))
+          subscriptions.status NOT IN ('active','trialing','past_due') AND
+          (excluded.startedAt>subscriptions.startedAt OR (excluded.startedAt=subscriptions.startedAt AND ?=subscriptions.subscriptionId))))
       AND (?=0 OR (subscriptions.subscriptionId IS ? AND subscriptions.updatedAt IS ? AND subscriptions.lastEventAt IS ? AND subscriptions.status IS ? AND subscriptions.customerId IS ? AND subscriptions.startedAt IS ? AND subscriptions.currentPeriodEnd IS ? AND subscriptions.cancelAtPeriodEnd IS ? AND subscriptions.withdrawnAt IS ?))`,
   )
     .bind(
@@ -154,6 +163,48 @@ export async function upsertSubscription(
       expected?.withdrawnAt ?? null,
     )
     .run();
+  // A user holds one subscription. Checkout refuses a second one, but two sessions opened
+  // before paying (two tabs) can both complete: keep the stored one, refund and end the other.
+  const kept = await subscriptionFor(env.DB, userId);
+  if (kept && kept.subscriptionId !== sub.id && active(kept.status) && active(sub.status))
+    await cancelDuplicate(env, sub.id);
+}
+async function cancelDuplicate(env: Env, subscriptionId: string) {
+  const path = `subscriptions/${encodeURIComponent(subscriptionId)}`;
+  // Events can arrive late or twice: act on the subscription's current state only.
+  if (!active((await stripe<StripeSubscription>(env, path)).status)) return;
+  console.error("Duplicate Plus subscription refunded and cancelled");
+  await refundPaidInvoices(env, subscriptionId, "duplicate");
+  await stripe(env, path, "DELETE");
+}
+// Refunds every paid invoice of a subscription once; a payment already refunded (an earlier
+// attempt that failed before cancelling) is counted, not refunded again.
+async function refundPaidInvoices(env: Env, subscriptionId: string, reason: string) {
+  const invoices = await stripe<{
+    data: { id: string; payment_intent: string | { id: string } | null; amount_paid: number }[];
+  }>(env, "invoices", "GET", { subscription: subscriptionId, status: "paid", limit: "10" });
+  let total = 0;
+  for (const invoice of invoices.data) {
+    if (!invoice.payment_intent || invoice.amount_paid <= 0) continue;
+    const paymentIntent =
+      typeof invoice.payment_intent === "string"
+        ? invoice.payment_intent
+        : invoice.payment_intent.id;
+    const refunds = await stripe<{ data: { status: string }[] }>(env, "refunds", "GET", {
+      payment_intent: paymentIntent,
+      limit: "10",
+    });
+    if (!refunds.data.some((refund) => !["failed", "canceled"].includes(refund.status)))
+      await stripe(
+        env,
+        "refunds",
+        "POST",
+        { payment_intent: paymentIntent },
+        `${reason}-${invoice.id}`,
+      );
+    total += invoice.amount_paid;
+  }
+  return total;
 }
 const unavailable = () => new DomainError(404, "plus_unavailable", "Plus is not available yet.");
 export async function billingAction(
@@ -220,26 +271,7 @@ export async function billingAction(
         "withdrawal_closed",
         "The 14-day withdrawal period has ended. You can still cancel Plus.",
       );
-    const invoices = await stripe<{
-      data: { id: string; payment_intent: string | { id: string } | null; amount_paid: number }[];
-    }>(env, "invoices", "GET", { subscription: row.subscriptionId, status: "paid", limit: "10" });
-    let total = 0;
-    for (const invoice of invoices.data)
-      if (invoice.payment_intent && invoice.amount_paid > 0) {
-        await stripe(
-          env,
-          "refunds",
-          "POST",
-          {
-            payment_intent:
-              typeof invoice.payment_intent === "string"
-                ? invoice.payment_intent
-                : invoice.payment_intent.id,
-          },
-          `withdraw-${invoice.id}`,
-        );
-        total += invoice.amount_paid;
-      }
+    const total = await refundPaidInvoices(env, row.subscriptionId, "withdraw");
     await stripe<StripeSubscription>(
       env,
       `subscriptions/${encodeURIComponent(row.subscriptionId)}`,
@@ -303,7 +335,7 @@ export async function webhook(request: Request, env: Env) {
       const session = event.data.object;
       const id =
         typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
-      if (id)
+      if (id && (await knownUser(env.DB, session.client_reference_id)))
         await upsertSubscription(
           env,
           await stripe<StripeSubscription>(env, `subscriptions/${encodeURIComponent(id)}`),

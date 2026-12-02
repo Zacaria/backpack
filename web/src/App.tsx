@@ -41,6 +41,7 @@ import {
 import { Badge, Button, Card, Input, Textarea } from "@/components/ui/primitives";
 import { DiffView } from "@/components/DiffView";
 import { CopyBlock, InstallPicker, Landing } from "@/Landing";
+import { homeRedirect, safeNext } from "@/lib/home";
 import { setupPrompt } from "@/landing/install";
 
 type AuthState = {
@@ -266,22 +267,23 @@ function LegalFooter() {
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
       <a href="/support">Support</a>
+      <a href="/legal-notice">Legal notice</a>
     </footer>
   );
 }
 function Home() {
   const { user, loading, error } = useContext(Auth);
   const navigate = useNavigate();
-  const search = new URLSearchParams(useLocation().search);
+  const location = useLocation();
+  const search = new URLSearchParams(location.search);
   const next = search.get("next");
-  const destination =
-    next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")
-      ? next
-      : "/skills";
+  const destination = safeNext(next);
   if (loading) return <div className="loading">Loading…</div>;
-  if (user) return <Navigate to={destination} replace />;
+  const redirect = homeRedirect(Boolean(user), location.search);
+  if (redirect) return <Navigate to={redirect} replace />;
   return (
     <Landing
+      signedIn={Boolean(user)}
       next={next !== null || search.has("error")}
       error={error}
       footer={<LegalFooter />}
@@ -318,7 +320,7 @@ function Shell({ children }: { children: ReactNode }) {
     <>
       <header className="topbar">
         <div className="top-inner">
-          <Link className="wordmark" to="/skills">
+          <Link className="wordmark" to="/">
             <img className="wordmark-mark" src="/brand/bagaj-mark-on-dark.svg" alt="" />
             Bagaj
           </Link>

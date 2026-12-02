@@ -1,6 +1,6 @@
 # Bagaj landing page: script
 
-Source for the builder. Language: English only (the live site has no other language). Page lives at `https://bagaj.io/` for visitors who are signed out; signed-in users keep today's `/skills`. MCP URL everywhere: `https://bagaj.io/mcp`.
+Source for the builder. Language: English only (the live site has no other language). Page lives at `https://bagaj.io/` for every visitor. Signed-in users see the same page with one « Open my skills » action (to `/skills`) wherever it offers sign-in or sign-up; only a return with `?next=` skips it. MCP URL everywhere: `https://bagaj.io/mcp`.
 
 Copy rules applied: no catalogue counts, no testimonials or metrics, no reassurance qualifiers, no "example" labels. Strings in `code` are exact. Lines marked **[BUILDER TEST]** must be run by the builder against the live Worker before shipping; if one fails, fix the text and tell copywriter.
 
