@@ -14,7 +14,7 @@ One Cloudflare Worker (`worker/index.ts`) with D1 (`DB`) and static assets (`ASS
 | `/.well-known/oauth-*`, `/oauth/*` | OAuth 2.1 authorization server for MCP clients |
 | `/.well-known/openai-apps-challenge` | OpenAI Apps domain verification (GET) |
 | `/mcp` | MCP server, Streamable HTTP, stateless JSON responses, Bearer token |
-| `/privacy`, `/terms`, `/support` | static legal HTML generated from `docs/legal` |
+| `/privacy`, `/terms`, `/support`, `/legal-notice` | static legal HTML generated from `docs/legal` |
 | everything else | the React SPA |
 
 Production: `https://bagaj.io` (`APP_ORIGIN`, Workers Custom Domain). `ALT_ORIGINS` lists extra origins served with their own OAuth metadata, so `https://backpack.chtatar-zacaria.workers.dev` keeps working for existing connections. Secret: `AUTH_SECRET` (`wrangler secret put AUTH_SECRET`; `.dev.vars` locally).

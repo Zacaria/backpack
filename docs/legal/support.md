@@ -10,3 +10,4 @@ Send an email to z@havesomecode.io from the address you signed up with, with the
 
 - [Privacy policy](privacy.md)
 - [Terms of use](terms.md)
+- [Legal notice](legal-notice.md)

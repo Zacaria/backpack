@@ -267,6 +267,7 @@ function LegalFooter() {
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
       <a href="/support">Support</a>
+      <a href="/legal-notice">Legal notice</a>
     </footer>
   );
 }
