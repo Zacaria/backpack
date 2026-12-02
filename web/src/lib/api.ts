@@ -1,0 +1,36 @@
+export type User = { id: string; email: string; name: string };
+export type Skill = { name: string; description: string; content: string; version: number; updatedAt: number };
+export type SkillSummary = Omit<Skill, 'content'>;
+export type VersionSummary = { version: number; source: 'mcp' | 'web'; note: string | null; createdAt: number };
+export type Version = VersionSummary & { content: string; diff: string };
+export type Settings = { updateMode: 'auto' | 'confirm'; excerpts: boolean };
+export type Connection = { clientId: string; clientName: string; connectedAt: number; lastUsedAt: number | null };
+export type OAuthBody = { client_id: string | null; redirect_uri: string | null; code_challenge: string | null; state: string | null; resource: string | null };
+export class ApiError extends Error { constructor(message: string, public status: number) { super(message); } }
+async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const response = await fetch(path, { method, credentials: 'include', headers: body === undefined ? undefined : { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const data: unknown = await response.json().catch(() => ({}));
+  if (!response.ok) { const failure = data as {message?: string; error?: string}; throw new ApiError(failure.message || failure.error || `Request failed (${response.status})`, response.status); }
+  return data as T;
+}
+const skillPath = (name: string) => `/api/skills/${encodeURIComponent(name)}`;
+export const api = {
+  me: () => request<{user: User}>('/api/me'),
+  signIn: (email: string, password: string) => request<unknown>('/api/auth/sign-in/email', 'POST', {email, password}),
+  signUp: (email: string, password: string, name: string) => request<unknown>('/api/auth/sign-up/email', 'POST', {email, password, name}),
+  signOut: () => request<unknown>('/api/auth/sign-out', 'POST'),
+  skills: () => request<{skills: SkillSummary[]}>('/api/skills'),
+  skill: (name: string) => request<{skill: Skill}>(skillPath(name)),
+  saveSkill: (name: string, content: string, note?: string) => request<{skill: Skill; changed: boolean; version: number; diff: string}>(skillPath(name), 'PUT', {content, ...(note ? {note} : {})}),
+  deleteSkill: (name: string) => request<{ok: true}>(skillPath(name), 'DELETE'),
+  versions: (name: string) => request<{versions: VersionSummary[]}>(`${skillPath(name)}/versions`),
+  version: (name: string, version: number) => request<{version: Version}>(`${skillPath(name)}/versions/${version}`),
+  settings: () => request<Settings>('/api/settings'),
+  saveSettings: (settings: Partial<Settings>) => request<Settings>('/api/settings', 'PUT', settings),
+  connections: () => request<{connections: Connection[]}>('/api/connections'),
+  disconnect: (id: string) => request<{ok: true}>(`/api/connections/${encodeURIComponent(id)}`, 'DELETE'),
+  oauthRequest: (query: string) => request<{clientName: string; redirectUri: string}>(`/api/oauth/request${query}`),
+  oauthDecision: (decision: 'approve' | 'deny', body: OAuthBody) => request<{redirect: string}>(`/api/oauth/${decision}`, 'POST', body),
+};
+export const message = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong.';
+export function relative(date: number) { const seconds = Math.max(0, Math.floor((Date.now() - date) / 1000)); if (seconds < 60) return 'just now'; const units: [number, Intl.RelativeTimeFormatUnit][] = [[31536000,'year'],[2592000,'month'],[86400,'day'],[3600,'hour'],[60,'minute']]; const [size, unit] = units.find(([n]) => seconds >= n)!; return new Intl.RelativeTimeFormat('en', {numeric: 'auto', style: 'short'}).format(-Math.floor(seconds / size), unit); }
