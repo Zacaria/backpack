@@ -25,6 +25,7 @@ Stack is Node / React
 8. **Big picture: portable skills for any harness ("dotskills").** "My voice" is only the first use case. Later: any skill (video editing, daily-life workflows) and the user's usual MCP servers (e.g. rtk, context-mode) follow them from one harness to another. Build stage 1 simply, without closing that door.
 9. **Storage format = the open Agent Skills standard** (`SKILL.md` folders, agentskills.io), already read natively by Claude, Codex/ChatGPT and Gemini CLI. That keeps the dotskills path open for free. Installing MCP servers into a local harness will need a local CLI later; a remote MCP cannot write local config.
 10. **Infra:** Cloudflare (Workers, D1, R2), not AWS CloudFront; Railway only if needed.
+11. **ChatGPT:** stage 1 gives the full experience on Claude and the CLIs. Backpack is also published as a ChatGPT plugin as soon as possible, because a published plugin works on every ChatGPT plan, while private custom connectors are limited by plan. Until it is approved, ChatGPT users can update skills in the Backpack web UI.
 
 ## Platform facts (checked 2 December 2026)
 
