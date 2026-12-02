@@ -1,0 +1,32 @@
+/* Landing design tokens. Shared by hero.css (hero) and landing.css (everything else). */
+@import "@fontsource-variable/newsreader/opsz.css";
+@import "@fontsource-variable/newsreader/opsz-italic.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
+
+.lp {
+  --ink: #0b0d0b;
+  --ink-2: #131713;
+  --ink-3: #1b201b;
+  --line: rgba(241, 236, 223, 0.12);
+  --line-strong: rgba(241, 236, 223, 0.24);
+  --paper: #f1ecdf;
+  --paper-dim: #a9a597;
+  --paper-faint: #6f6d64;
+  --forest: #5f8c6b;
+  --forest-bright: #8fc39d;
+  --tag: #ff6b35;
+  --tag-soft: rgba(255, 107, 53, 0.14);
+  --added: #9fdcae;
+  --added-bg: rgba(143, 195, 157, 0.12);
+  --removed: #ff9a8a;
+  --removed-bg: rgba(255, 107, 53, 0.1);
+  --serif: "Newsreader Variable", "Newsreader", ui-serif, Georgia, serif;
+  --mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --gutter: clamp(20px, 4vw, 56px);
+  --max: 1280px;
+
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--sans);
+}

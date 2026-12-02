@@ -160,6 +160,24 @@ Footer link row: Privacy · Terms · Support.
 
 ---
 
+## 4b. Pricing
+
+Section title: Free for you. Let's talk for your business.
+
+Two cards, side by side on desktop, stacked on mobile.
+
+**Personal**: Free
+Your own skills, your own writing, in every AI you use.
+Button: Create your account
+
+**Business**: Let's talk
+Bagaj for your team or your clients. We set it up with you.
+Button: Talk to us → `mailto:z@havesomecode.io`
+
+Link under the cards: Terms → `/terms`.
+
+---
+
 ## 5. Closing band
 
 **Title:** Your words, wherever you work.
@@ -170,6 +188,7 @@ Footer link row: Privacy · Terms · Support.
 
 ## Notes for the builder
 
+- Pricing (4b) goes between "What stays yours" and the closing band; no new nav item. The definitions of personal and business use live only in `/terms`.
 - Keep each screen to its title, one sentence and one visual. No paragraphs added.
 - All visuals are real captures of the app. If a capture is missing, ask copywriter for a text-only fallback; do not mock UI.
 - Replace the `Connect` page's Gemini line (`backpack` server name) with `bagaj` so the page and the landing give the same command.

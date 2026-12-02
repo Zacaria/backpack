@@ -1,16 +1,54 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useInView } from "motion/react";
 import { Check, Copy } from "lucide-react";
-import { DiffView } from "@/components/DiffView";
-import { heroDiff } from "./landing/demo";
+import { Hero } from "./landing/Hero";
+import { How } from "./landing/How";
 import { installTools } from "./landing/install";
 import claude from "./landing/logos/claude-color.svg";
 import codex from "./landing/logos/codex-color.svg";
 import openai from "./landing/logos/openai.svg";
 import gemini from "./landing/logos/gemini-color.svg";
+import "./landing/tokens.css";
+import "./landing/landing.css";
 
 const logos: Record<string, string> = { claude, codex, openai, gemini };
 const prompt = "Here are 3 texts I wrote. Build my voice skill in Bagaj.";
+// Pricing copy: docs/landing/script.md section 4b. Limits decided by Zacaria (2 Dec 2026);
+// only the current version of each skill counts. Add a plan or a limits line here, the cards follow.
+type Plan = {
+  name: string;
+  price: string;
+  per?: string;
+  line?: string;
+  limits?: string;
+  action: { label: string; create?: true; href?: string; soon?: true };
+};
+const pricingTitle = "Free for you. Let's talk for your business.";
+const plans: Plan[] = [
+  {
+    name: "Personal",
+    price: "Free",
+    line: "Your own skills, your own writing, in every AI you use.",
+    limits: "25 skills · 150,000 characters",
+    action: { label: "Create your account", create: true },
+  },
+  {
+    name: "Plus",
+    price: "€4",
+    per: "/month",
+    limits: "100 skills · 1,000,000 characters",
+    action: { label: "Coming soon", soon: true },
+  },
+  {
+    name: "Business",
+    price: "Let's talk",
+    line: "Bagaj for your team or your clients. We set it up with you.",
+    action: {
+      label: "Talk to us",
+      href: "mailto:z@havesomecode.io?subject=Bagaj%20for%20business",
+    },
+  },
+];
+const pricingNote = "Only the current version of each skill counts. Version history is free.";
 type Mode = "up" | "in";
 
 function InlineCode({ text }: { text: string }) {
@@ -107,7 +145,7 @@ export function InstallPicker() {
             aria-controls={`panel-${item.id}`}
             onClick={() => setSelected(index)}
           >
-            <img src={logos[item.logo]} alt="" />
+            <img className={item.logo === "openai" ? "invert" : ""} src={logos[item.logo]} alt="" />
             {item.name}
           </button>
         ))}
@@ -139,26 +177,6 @@ export function InstallPicker() {
     </>
   );
 }
-const pictureSizes: Record<string, [number, number]> = {
-  consent: [1120, 1040],
-  skill: [1400, 952],
-  history: [1400, 980],
-  settings: [1400, 672],
-};
-function Picture({ name, alt }: { name: string; alt: string }) {
-  const [width, height] = pictureSizes[name];
-  return (
-    <img
-      className="landing-picture"
-      src={`/landing/${name}.webp`}
-      alt={alt}
-      width={width}
-      height={height}
-      loading="lazy"
-      decoding="async"
-    />
-  );
-}
 export function Landing({
   authCard,
   error,
@@ -172,110 +190,62 @@ export function Landing({
 }) {
   const [mode, setMode] = useState<Mode>(next ? "in" : "up");
   const [authKey, setAuthKey] = useState(0);
-  const heroRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(heroRef, { once: true });
+  const focusAccount = useRef(false);
+  useEffect(() => {
+    if (!focusAccount.current) return;
+    focusAccount.current = false;
+    document
+      .querySelector<HTMLInputElement>('#account input[autocomplete="name"]')
+      ?.focus({ preventScroll: true });
+  }, [authKey]);
   useEffect(() => {
     if (next) document.getElementById("account")?.scrollIntoView();
   }, [next]);
   function goAccount(target: Mode, focus = false) {
+    focusAccount.current = focus;
     setMode(target);
     setAuthKey((key) => key + 1);
     document.getElementById("account")?.scrollIntoView();
-    if (focus)
-      requestAnimationFrame(() =>
-        document
-          .querySelector<HTMLInputElement>('#account input[autocomplete="name"]')
-          ?.focus({ preventScroll: true }),
-      );
   }
   return (
-    <div className="landing">
-      <header id="nav" className="landing-nav">
-        <a href="#" className="wordmark">
-          <img className="wordmark-mark" src="/brand/bagaj-mark.svg" alt="" />
+    <div className="lp">
+      <header className="lp-nav">
+        <a href="#hero" className="lp-wordmark">
+          <img className="wordmark-mark" src="/brand/bagaj-mark-on-dark.svg" alt="" />
           Bagaj
         </a>
         <nav aria-label="Main navigation">
-          <a className="landing-nav-link" href="#how">
+          <a className="lp-nav-link" href="#how">
             How it works
           </a>
-          <a className="landing-nav-link" href="#install">
+          <a className="lp-nav-link" href="#install">
             Install
           </a>
-          <button className="landing-signin" onClick={() => goAccount("in")}>
+          <button className="lp-signin" onClick={() => goAccount("in")}>
             Sign in
           </button>
-          <button className="button button-primary" onClick={() => goAccount("up", true)}>
+          <button className="lp-button" onClick={() => goAccount("up", true)}>
             Create account
           </button>
         </nav>
       </header>
       <main>
-        <section id="hero" className="landing-hero">
-          <div>
-            <h1>Your voice, in every AI you use.</h1>
-            <p className="landing-lead">
-              Your AI writes like you, not like an AI. Your style travels with you from one tool to
-              the next.
-            </p>
-            <p className="landing-compat">Works with Claude, ChatGPT, Codex and Gemini.</p>
-            <div className="hero-actions">
-              <button className="button button-primary" onClick={() => goAccount("up", true)}>
-                Create your account
-              </button>
-              <a href="#install">Install in your AI ↓</a>
-            </div>
-          </div>
-          <div className="hero-diff card" ref={heroRef}>
-            <div className="hero-diff-head">
-              <strong className="mono">my-voice</strong>
-              <span className="badge">v2</span>
-              <span className="badge">from your AI</span>
-            </div>
-            <DiffView diff={heroDiff} reveal={inView} />
-          </div>
-        </section>
-        <section id="how" className="landing-section">
-          <h2>How it works</h2>
-          <div className="story-row">
-            <div>
-              <h3>Connect your AI</h3>
-              <p>One link, once. Your AI asks Bagaj for your voice every time it writes for you.</p>
-            </div>
-            <Picture name="consent" alt="Bagaj consent screen with Approve" />
-          </div>
-          <div className="story-row reverse">
-            <div>
-              <h3>Share three texts</h3>
-              <p>
-                Send three things you wrote yourself. Your AI turns them into a{" "}
-                <code>my-voice</code> skill and saves it in Bagaj.
-              </p>
-            </div>
-            <div>
-              <blockquote className="landing-quote">{prompt}</blockquote>
-              <Picture name="skill" alt="the my-voice skill saved in Bagaj" />
-            </div>
-          </div>
-          <div className="story-row">
-            <div>
-              <h3>Correct it once, it stays corrected</h3>
-              <p>
-                When you fix a draft, your AI updates the skill and shows you the diff. Every
-                version is kept, so you can go back.
-              </p>
-            </div>
-            <Picture name="history" alt="version history with the diff" />
-          </div>
-        </section>
-        <section id="install" className="landing-section">
-          <h2>Install in your AI</h2>
+        <Hero onCreate={() => goAccount("up", true)} />
+        <How />
+        <section id="install" className="lp-section install-section">
+          <div className="lp-kicker">02 — INSTALL</div>
+          <h2>
+            Install in your <em>AI</em>
+          </h2>
           <p className="section-intro">Pick your tool, copy, paste.</p>
           <InstallPicker />
         </section>
-        <section id="yours" className="landing-section yours-row">
+        <section id="yours" className="lp-section yours-section">
           <div>
-            <h2>Your skills stay readable</h2>
+            <div className="lp-kicker">03 — YOURS</div>
+            <h2>
+              Your skills stay <em>readable</em>
+            </h2>
             <p>
               Your voice is a plain <code>SKILL.md</code> file in the open Agent Skills format. Read
               it, edit it, delete it, from your AI or from bagaj.io.
@@ -285,12 +255,59 @@ export function Landing({
               quote short passages from your texts.
             </p>
           </div>
-          <Picture name="settings" alt="Bagaj settings" />
+          <div className="settings-visual">
+            <div className="visual-label">get_settings()</div>
+            <pre>{'{"updateMode":"auto","excerpts":false}'}</pre>
+            <img
+              src="/landing/settings.webp"
+              alt="Bagaj settings"
+              width="1400"
+              height="672"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
         </section>
-        <section id="account" className="landing-section account-band">
+        <section id="pricing" className="lp-section pricing-section">
+          <div className="lp-kicker">04 — PRICING</div>
+          <h2>{pricingTitle}</h2>
+          <div className="price-grid">
+            {plans.map((plan) => (
+              <div key={plan.name} className={`price-card${plan.action.soon ? " soon" : ""}`}>
+                <div className="lp-kicker">{plan.name}</div>
+                <h3>
+                  {plan.price}
+                  {plan.per && <small>{plan.per}</small>}
+                </h3>
+                {plan.line && <p className="price-line">{plan.line}</p>}
+                {plan.limits && <p className="price-limits">{plan.limits}</p>}
+                {plan.action.create ? (
+                  <button className="lp-button" onClick={() => goAccount("up", true)}>
+                    {plan.action.label} <span>↗</span>
+                  </button>
+                ) : plan.action.href ? (
+                  <a className="lp-button" href={plan.action.href}>
+                    {plan.action.label} <span>↗</span>
+                  </a>
+                ) : (
+                  <button className="lp-button" disabled>
+                    {plan.action.label}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          <p className="price-note">
+            {pricingNote} <a href="/terms">Terms</a>
+          </p>
+        </section>
+        <section id="account" className="account-band">
           <div>
-            <h2>Your words, wherever you work.</h2>
-            <a href="#install">Install in your AI</a>
+            <div className="lp-kicker">BAGAJ / YOUR VOICE</div>
+            <h2>
+              Your words, wherever you <em>work.</em>
+            </h2>
+            <a href="#install">Install in your AI ↗</a>
           </div>
           <div>
             {error && (
@@ -302,7 +319,7 @@ export function Landing({
           </div>
         </section>
       </main>
-      {footer}
+      <div className="lp-footer">{footer}</div>
     </div>
   );
 }
