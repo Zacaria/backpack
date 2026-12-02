@@ -20,6 +20,7 @@
       "migrations_dir": "worker/migrations"
     }
   ],
+  "analytics_engine_datasets": [{ "binding": "EVENTS", "dataset": "bagaj_events" }],
   "vars": {
     "APP_ORIGIN": "https://bagaj.io",
     "ALT_ORIGINS": "https://backpack.chtatar-zacaria.workers.dev"

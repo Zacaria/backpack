@@ -1,4 +1,5 @@
 import type { Env } from "./index";
+import { track } from "./analytics";
 import { billingAction, billingUsage } from "./billing";
 import { consent, validateRequest } from "./oauth";
 import {
@@ -93,9 +94,12 @@ export async function handleApi(
         return Response.json({ skill: await getSkill(env.DB, user.id, name) });
       else if (method === "PUT") {
         const data = await objectBody(request);
-        return Response.json(
-          await saveSkill(env.DB, user.id, name, data.content, "web", data.note),
-        );
+        const saved = await saveSkill(env.DB, user.id, name, data.content, "web", data.note);
+        if (saved.changed)
+          await track(env, saved.version === 1 ? "skill_created" : "skill_updated", user.id, {
+            detail: "web",
+          });
+        return Response.json(saved);
       } else if (method === "DELETE") {
         await deleteSkill(env.DB, user.id, name);
         return Response.json({ ok: true });

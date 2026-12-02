@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { track } from "./analytics";
 import { handleApi } from "./api";
 import { billingEnabled, webhook } from "./billing";
 import { handleOAuth } from "./oauth";
@@ -6,6 +7,8 @@ import { handleOAuth } from "./oauth";
 export type Env = {
   DB: D1Database;
   ASSETS: Fetcher;
+  /** Workers Analytics Engine dataset `bagaj_events` (product events, see worker/analytics.ts). */
+  EVENTS?: AnalyticsEngineDataset;
   APP_ORIGIN: string;
   AUTH_SECRET: string;
   STRIPE_SECRET_KEY?: string;
@@ -58,6 +61,16 @@ export default {
           },
         },
         databaseHooks: {
+          user: {
+            create: {
+              after: async (user, ctx) =>
+                track(env, "signup", user.id, {
+                  detail: ctx?.path?.startsWith("/sign-up")
+                    ? "email"
+                    : String(ctx?.params?.id ?? "other"),
+                }),
+            },
+          },
           account: {
             create: {
               // Password sign-up never proves the email. When Google proves it for an existing

@@ -14,7 +14,12 @@ Bagaj is published by HaveSomeCode. It stores the skills your AI agent uses, suc
 - **Connected AI apps.** For each app you connect to Bagaj (Claude, ChatGPT or another), we keep the app name, the date it was connected and the date it was last used. We also keep the access tokens that let the app reach your skills, stored in hashed form.
 - **Request logs.** Cloudflare, which hosts Bagaj, logs the requests made to the service (see "Who receives your data").
 
-Bagaj sets one kind of cookie: the one that keeps you signed in. The service needs it to work, so there is no cookie banner. Bagaj has no analytics and no advertising.
+Bagaj sets one kind of cookie: the one that keeps you signed in. The service needs it to work, so there is no cookie banner. Bagaj has no advertising.
+
+## How we measure use
+
+- **Visits to bagaj.io** are counted with Cloudflare Web Analytics. It sets no cookie, stores nothing on your device and does not follow you across sites.
+- **Use of the service.** We record a few events to know whether Bagaj helps: an account was created (with Google or with email), an AI app was connected (Claude, ChatGPT, Codex, Copilot, Gemini or another), a Bagaj tool was called (its name and whether it worked), a skill was created or updated. Each event carries a code derived from your account, not your email or your name. It never contains the text of your skills or what you ask your agent.
 
 We do not store the texts you paste into your chat or the drafts your agent writes. Those stay in your conversation with your AI provider. A skill only reaches Bagaj when your agent saves it.
 
@@ -32,6 +37,7 @@ Everything travels over HTTPS and is encrypted at rest. Bagaj is not zero-knowle
 
 - **To run your account and your skills** (account details, Google sign-in details, skills, settings, connected apps). This is needed to provide the service you signed up for. The legal basis is the contract between you and us.
 - **To keep the service secure** (the IP address and user agent of your sessions, and request logs). We have a legitimate interest in protecting accounts and finding faults. You can object to this (see "Your rights").
+- **To measure use** (visit counts and the usage events above). We have a legitimate interest in knowing whether Bagaj is useful and what to improve. You can object to this (see "Your rights").
 
 ## Your AI provider
 
@@ -39,7 +45,7 @@ When your agent loads a skill, the skill is sent to the AI provider you connecte
 
 ## Who receives your data
 
-- **Cloudflare** hosts Bagaj and processes the requests made to it, including the request logs it keeps.
+- **Cloudflare** hosts Bagaj and processes the requests made to it, including the request logs it keeps, the visit counts and the usage events.
 - **Google**, if you use "Continue with Google". Google tells us your name, email address and profile picture, and learns that you sign in to Bagaj. Google's privacy policy applies to what it does with that.
 - **The AI provider you connect** receives the skills your agent loads.
 
@@ -57,6 +63,7 @@ The AI providers are also American. When your agent loads a skill, it goes to th
 - Sign-in sessions expire 7 days after you last used them. An expired session no longer signs you in.
 - Connected-app access tokens last 1 hour. Refresh tokens last 60 days. After that the app has to be connected again.
 - Request logs are kept by Cloudflare for at most 7 days.
+- Usage events are kept by Cloudflare for 3 months.
 - The law may require us to keep some identification data longer (see "Deleting your data").
 
 ## Your rights

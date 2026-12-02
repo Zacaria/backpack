@@ -1,5 +1,6 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import type { Env } from "./index";
+import { aiTool, track } from "./analytics";
 import { makeServer } from "./mcp";
 
 const headers = {
@@ -219,13 +220,13 @@ export async function handleOAuth(request: Request, env: Env) {
       }
       return new Response(null, { status: 200, headers });
     }
-    if (
-      typeof data.client_id !== "string" ||
-      !(await env.DB.prepare("SELECT clientId FROM oauth_clients WHERE clientId=?")
-        .bind(data.client_id)
-        .first())
-    )
-      return error("invalid_client", 401);
+    const client =
+      typeof data.client_id === "string"
+        ? await env.DB.prepare("SELECT clientName FROM oauth_clients WHERE clientId=?")
+            .bind(data.client_id)
+            .first<{ clientName: string }>()
+        : null;
+    if (!client) return error("invalid_client", 401);
     if (
       (data.resource !== undefined && data.resource !== resource) ||
       (data.scope !== undefined && data.scope !== "skills")
@@ -278,6 +279,7 @@ export async function handleOAuth(request: Request, env: Env) {
           now,
         )
         .run();
+      await track(env, "connect", consumed.userId, { tool: aiTool(client.clientName) });
     } else if (data.grant_type === "refresh_token") {
       if (!token(data.refresh_token)) return error("invalid_grant");
       const changed = await env.DB.prepare(
@@ -309,10 +311,10 @@ export async function handleOAuth(request: Request, env: Env) {
     const h = bearer ? await hash(bearer) : "";
     const grant = bearer
       ? await env.DB.prepare(
-          "UPDATE oauth_tokens SET lastUsedAt=? WHERE accessTokenHash=? AND resource=? AND accessExpiresAt>? AND refreshExpiresAt>? RETURNING userId",
+          "UPDATE oauth_tokens SET lastUsedAt=? WHERE accessTokenHash=? AND resource=? AND accessExpiresAt>? AND refreshExpiresAt>? RETURNING userId,(SELECT clientName FROM oauth_clients c WHERE c.clientId=oauth_tokens.clientId) clientName",
         )
           .bind(now, h, resource, now, now)
-          .first<{ userId: string }>()
+          .first<{ userId: string; clientName: string | null }>()
       : null;
     if (!grant)
       return new Response("Account connection required", {
@@ -329,7 +331,7 @@ export async function handleOAuth(request: Request, env: Env) {
     } catch {
       return error("invalid_request");
     }
-    const server = makeServer(env, grant.userId),
+    const server = makeServer(env, grant.userId, aiTool(grant.clientName)),
       transport = new WebStandardStreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,

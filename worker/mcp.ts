@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { track } from "./analytics";
 import type { Env } from "./index";
 import { instructions } from "./instructions";
 import { getUsage } from "./plans";
@@ -21,8 +22,29 @@ const result = (data: Record<string, unknown>, text = JSON.stringify(data, null,
   content: [{ type: "text" as const, text }],
   structuredContent: data,
 });
-export function makeServer(env: Env, userId: string) {
+export function makeServer(env: Env, userId: string, tool = "other") {
   const server = new McpServer({ name: "bagaj", version: "0.1.0" }, { instructions });
+  // Every tool call writes one `mcp_call` event (tool name, ok/error); arguments are never recorded.
+  const register = server.registerTool.bind(server);
+  server.registerTool = ((
+    name: string,
+    config: unknown,
+    handler: (...args: unknown[]) => Promise<{ isError?: boolean }>,
+  ) =>
+    register(
+      name,
+      config as never,
+      (async (...args: unknown[]) => {
+        let outcome: "ok" | "error" = "error";
+        try {
+          const res = await handler(...args);
+          if (!res.isError) outcome = "ok";
+          return res;
+        } finally {
+          await track(env, "mcp_call", userId, { detail: name, tool, outcome });
+        }
+      }) as never,
+    )) as typeof server.registerTool;
   server.registerTool(
     "list_skills",
     {
@@ -105,6 +127,11 @@ export function makeServer(env: Env, userId: string) {
     async ({ name, content, note }) => {
       try {
         const saved = await saveSkill(env.DB, userId, name, content, "mcp", note);
+        if (saved.changed)
+          await track(env, saved.version === 1 ? "skill_created" : "skill_updated", userId, {
+            detail: "mcp",
+            tool,
+          });
         const url = `${env.APP_ORIGIN}/skills/${encodeURIComponent(name)}`;
         const text = saved.changed
           ? `Saved ${name} v${saved.version}.\n\n\`\`\`diff\n${saved.diff}\`\`\`\n\nShow this diff to the user, with the version number and this link: ${url}`

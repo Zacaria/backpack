@@ -109,7 +109,7 @@ French law adds one item (verified): the person is informed "du droit de défini
 
 **Verified.** Art. 6(1)(b): "processing is necessary for the performance of a contract to which the data subject is party". Art. 6(1)(f): "necessary for the purposes of the legitimate interests pursued by the controller".
 
-**Inference.** Consent is not needed anywhere today: no marketing emails, no analytics, no advertising. If a newsletter or product emails are added later, they need their own basis.
+**Inference.** Consent is not needed anywhere today: no marketing emails, no advertising, and the usage measurement added on 2 December 2026 is cookieless and pseudonymous (§4.1), on legitimate interest with a right to object. If a newsletter or product emails are added later, they need their own basis.
 
 Special categories (Art. 9: health, political opinions, religion and others): Bagaj does not ask for them, and the privacy page already tells users to "avoid putting in it anything you would not want stored on a hosted service". A user may still paste such text. Keep the warning.
 
@@ -253,9 +253,18 @@ The decree lists what to keep when the host holds it. Bagaj holds name and email
 **Bagaj today, verified.**
 
 - A visitor gets no cookie: `https://bagaj.io/` and `https://bagaj.io/api/auth/get-session` answer without a `Set-Cookie` header. The cookies come from Better Auth at sign-in (the session cookie, and short-lived ones during the Google redirect). I did not sign in to list them by name.
-- No analytics, no advertising, no external fonts, no third-party scripts: a search of `web/src`, `worker` and `index.html` finds none, and the live page loads only `/assets/*` from bagaj.io.
+- No advertising and no external fonts. The only third-party script is Cloudflare's Web Analytics beacon, added on 2 December 2026 (§4.1); before that the live page loaded only `/assets/*` from bagaj.io.
 
-**Conclusion (inference).** A sign-in cookie is strictly necessary for a service the user asked for. No consent and no banner. One sentence in the privacy page is good practice. Adding analytics later reopens this point.
+**Conclusion (inference).** A sign-in cookie is strictly necessary for a service the user asked for. No consent and no banner. One sentence in the privacy page is good practice.
+
+### 4.1 Usage measurement (added 2 December 2026)
+
+**Verified in code.**
+
+- **Web Analytics.** Every page loads Cloudflare's beacon (`static.cloudflareinsights.com/beacon.min.js`, `index.html` and the legal pages). Cloudflare documents it as cookieless: it sets no cookie and uses no local storage, and it counts visits and page views without a visitor identifier.
+- **Product events** (`worker/analytics.ts`) are written by the Worker to Workers Analytics Engine, dataset `bagaj_events`: sign-up (google/email), AI app connected (tool family from the OAuth client name), MCP tool call (tool name, ok/error), skill created, skill updated (web or MCP). The only user key is an HMAC of the user id with `AUTH_SECRET`, truncated to 24 hex characters. No email, name, skill text, prompt or tool argument is written (`tests/analytics.test.ts` asserts it). Analytics Engine keeps rows 3 months.
+
+**Inference.** Nothing is stored on or read from the user's device for measurement beyond loading a script, so Art. 5(3) ePrivacy does not call for consent and there is still no banner. The events are pseudonymous personal data under GDPR (we hold the key): legitimate interest (Art. 6(1)(f)), disclosed in the privacy page with the 3-month retention and the right to object. Adding a cookie, a cross-site identifier or a third-party analytics vendor reopens this point.
 
 ## 5. Consumer law
 
@@ -413,7 +422,9 @@ Controller: [legal name and address, see L1], trading as HaveSomeCode. Contact: 
 | Retention | Until account deletion [plus any legal retention, question 1] | Until the user deletes the skill or the account; access tokens 1 hour, refresh tokens 60 days | Sessions 7 days after last use; logs 3 days |
 | Security | HTTPS, encryption at rest (Cloudflare D1), hashed passwords and tokens | Same; access by OAuth 2.1 with PKCE, per-user tokens | Same |
 
-Update this table when a payment provider, an email sender, "Sign in with ChatGPT" or analytics is added.
+Usage measurement (since 2 December 2026, §4.1): purpose, know whether Bagaj is used and what to improve; legal basis, legitimate interest; data, visit counts and pseudonymous product events; recipient, Cloudflare (processor); retention, 3 months for events.
+
+Update this table when a payment provider, an email sender or "Sign in with ChatGPT" is added.
 
 ## Annex B. Draft breach procedure
 
