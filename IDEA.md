@@ -26,6 +26,7 @@ Stack is Node / React
 9. **Storage format = the open Agent Skills standard** (`SKILL.md` folders, agentskills.io), already read natively by Claude, Codex/ChatGPT and Gemini CLI. That keeps the dotskills path open for free. Installing MCP servers into a local harness will need a local CLI later; a remote MCP cannot write local config.
 10. **Infra:** Cloudflare (Workers, D1, R2), not AWS CloudFront; Railway only if needed.
 11. **ChatGPT:** stage 1 gives the full experience on Claude and the CLIs. Backpack is also published as a ChatGPT plugin as soon as possible, because a published plugin works on every ChatGPT plan, while private custom connectors are limited by plan. Until it is approved, ChatGPT users can update skills in the Backpack web UI.
+12. **Public name: Bagaj, at bagaj.io.** The name carries the promise (what you know goes with you), not the format, so it survives a rename of « skills » by the platforms. « Bagage » in French also means the know-how you carry. « Backpack » stays only as the repo's internal name. Domain bought at Gandi (registrar) on 2 December 2026, DNS on Cloudflare Free.
 
 ## Platform facts (checked 2 December 2026)
 
