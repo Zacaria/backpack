@@ -148,7 +148,7 @@ export function InstallPicker() {
             aria-controls={`panel-${item.id}`}
             onClick={() => setSelected(index)}
           >
-            <img className={monochrome.has(item.logo) ? "invert" : ""} src={logos[item.logo]} alt="" />
+            <img className={monochrome.has(item.logo) ? "logo-mono" : ""} src={logos[item.logo]} alt="" />
             {item.name}
           </button>
         ))}

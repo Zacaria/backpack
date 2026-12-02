@@ -357,10 +357,10 @@
   width: 20px;
   height: 20px;
 }
-.lp .install-tabs img.invert {
+.lp .install-tabs img.logo-mono {
   filter: invert(1);
 }
-.lp .install-tabs button[aria-selected="true"] img.invert {
+.lp .install-tabs button[aria-selected="true"] img.logo-mono {
   filter: none;
 }
 .lp .install-panel {
