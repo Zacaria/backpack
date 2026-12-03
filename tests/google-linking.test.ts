@@ -11,6 +11,22 @@ for (const verified of [true, false])
       GOOGLE_CLIENT_SECRET: "synthetic-secret",
     });
     const passwordCookie = await f.account("a@example.com");
+    const owner = await f.DB.prepare("SELECT id FROM user WHERE email=?")
+      .bind("a@example.com")
+      .first<{ id: string }>();
+    await f.DB.prepare("INSERT INTO oauth_clients VALUES(?,?,?,?)")
+      .bind("fixture", "Fixture", "[]", 1)
+      .run();
+    await f.DB.prepare(
+      "INSERT INTO oauth_codes(codeHash,userId,clientId,redirectUri,codeChallenge,resource,expiresAt) VALUES(?,?,?,?,?,?,?)",
+    )
+      .bind("inert-code", owner!.id, "fixture", "x", "x", "x", 9999999999999)
+      .run();
+    await f.DB.prepare(
+      "INSERT INTO oauth_tokens(id,userId,clientId,resource,accessTokenHash,refreshTokenHash,accessExpiresAt,refreshExpiresAt,createdAt) VALUES(?,?,?,?,?,?,?,?,?)",
+    )
+      .bind("inert-token", owner!.id, "fixture", "x", "access", "refresh", 1, 1, 1)
+      .run();
     const start = await f.call("/api/auth/sign-in/social", "POST", {
       provider: "google",
       callbackURL: "/skills",
@@ -60,6 +76,8 @@ for (const verified of [true, false])
     );
     assert.equal(callback.status, 302, await callback.clone().text());
     if (!verified) {
+      assert.equal((await f.DB.prepare("SELECT * FROM oauth_codes").all()).results.length, 1);
+      assert.equal((await f.DB.prepare("SELECT * FROM oauth_tokens").all()).results.length, 1);
       assert.notEqual(callback.headers.get("location"), "/skills");
       const accounts = await f.DB.prepare("SELECT providerId FROM account").all();
       assert.deepEqual(
@@ -74,6 +92,8 @@ for (const verified of [true, false])
       return;
     }
     assert.equal(callback.headers.get("location"), "/skills");
+    assert.equal((await f.DB.prepare("SELECT * FROM oauth_codes").all()).results.length, 0);
+    assert.equal((await f.DB.prepare("SELECT * FROM oauth_tokens").all()).results.length, 0);
     const sessionCookie = callback.headers
       .getSetCookie()
       .map((s) => s.split(";")[0])

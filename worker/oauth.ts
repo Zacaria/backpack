@@ -38,18 +38,29 @@ interface Client {
   clientName: string;
   redirectUris: string;
 }
-interface Code {
-  userId: string;
-  clientId: string;
-  redirectUri: string;
-  codeChallenge: string;
-  resource: string;
-  expiresAt: number;
-  consumedAt: number | null;
-}
+
 async function body(req: Request): Promise<Record<string, unknown>> {
-  const text = await req.text();
-  if (text.length > 16384) throw Error();
+  const reader = req.body?.getReader();
+  const decoder = new TextDecoder();
+  let text = "",
+    size = 0;
+  if (reader) {
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > 16384) {
+          void reader.cancel().catch(() => {});
+          throw Error();
+        }
+        text += decoder.decode(value, { stream: true });
+      }
+      text += decoder.decode();
+    } finally {
+      reader.releaseLock();
+    }
+  }
   const v =
     req.headers.get("content-type")?.split(";")[0] === "application/json"
       ? JSON.parse(text)
@@ -57,7 +68,7 @@ async function body(req: Request): Promise<Record<string, unknown>> {
   if (!v || typeof v !== "object" || Array.isArray(v)) throw Error();
   return v;
 }
-export async function validateRequest(env: Env, p: Record<string, unknown>, full = false) {
+export async function validateRequest(env: Env, p: Record<string, unknown>) {
   if (
     typeof p.client_id !== "string" ||
     typeof p.redirect_uri !== "string" ||
@@ -69,10 +80,8 @@ export async function validateRequest(env: Env, p: Record<string, unknown>, full
     /[\p{Cc}\p{Cf}]/u.test(p.state) ||
     (p.resource !== undefined && p.resource !== env.APP_ORIGIN + "/mcp") ||
     (p.scope !== undefined && p.scope !== "skills") ||
-    (full && (p.response_type !== "code" || p.code_challenge_method !== "S256")) ||
-    (!full &&
-      ((p.response_type !== undefined && p.response_type !== "code") ||
-        (p.code_challenge_method !== undefined && p.code_challenge_method !== "S256")))
+    p.response_type !== "code" ||
+    p.code_challenge_method !== "S256"
   )
     return null;
   const client = await env.DB.prepare("SELECT * FROM oauth_clients WHERE clientId=?")
@@ -195,7 +204,7 @@ export async function handleOAuth(request: Request, env: Env) {
   }
   if (request.method === "GET" && path === "/oauth/authorize") {
     const p = Object.fromEntries(new URL(request.url).searchParams);
-    const client = await validateRequest(env, p, true);
+    const client = await validateRequest(env, p);
     if (!client) return error("invalid_request");
     const target = new URL(origin + "/authorize");
     for (const [k, v] of Object.entries(p)) target.searchParams.set(k, v);
@@ -245,41 +254,32 @@ export async function handleOAuth(request: Request, env: Env) {
       )
         return error("invalid_grant");
       const h = await hash(data.code),
-        c = await env.DB.prepare("SELECT * FROM oauth_codes WHERE codeHash=?")
-          .bind(h)
-          .first<Code>();
-      if (
-        !c ||
-        c.consumedAt !== null ||
-        c.expiresAt <= now ||
-        c.clientId !== data.client_id ||
-        c.redirectUri !== data.redirect_uri ||
-        c.resource !== resource ||
-        c.codeChallenge !== (await challenge(data.code_verifier))
-      )
-        return error("invalid_grant");
-      const consumed = await env.DB.prepare(
-        "UPDATE oauth_codes SET consumedAt=? WHERE codeHash=? AND consumedAt IS NULL AND expiresAt>? RETURNING userId",
-      )
-        .bind(now, h, now)
-        .first<{ userId: string }>();
-      if (!consumed) return error("invalid_grant");
-      await env.DB.prepare(
-        "INSERT INTO oauth_tokens(id,userId,clientId,resource,accessTokenHash,refreshTokenHash,accessExpiresAt,refreshExpiresAt,createdAt) VALUES(?,?,?,?,?,?,?,?,?)",
-      )
-        .bind(
-          crypto.randomUUID(),
-          consumed.userId,
-          data.client_id,
-          resource,
+        id = crypto.randomUUID();
+      // Grant and consumption share a transaction with respect to credential invalidation.
+      const [grant] = await env.DB.batch<{ userId: string }>([
+        env.DB.prepare(
+          "INSERT INTO oauth_tokens(id,userId,clientId,resource,accessTokenHash,refreshTokenHash,accessExpiresAt,refreshExpiresAt,createdAt) SELECT ?,userId,clientId,resource,?,?,?,?,? FROM oauth_codes WHERE codeHash=? AND consumedAt IS NULL AND expiresAt>? AND clientId=? AND redirectUri=? AND resource=? AND codeChallenge=? RETURNING userId",
+        ).bind(
+          id,
           accessHash,
           refreshHash,
           now + 3600000,
           now + 60 * 86400000,
           now,
-        )
-        .run();
-      await track(env, "connect", consumed.userId, { tool: aiTool(client.clientName) });
+          h,
+          now,
+          data.client_id,
+          data.redirect_uri,
+          resource,
+          await challenge(data.code_verifier),
+        ),
+        env.DB.prepare(
+          "UPDATE oauth_codes SET consumedAt=? WHERE codeHash=? AND EXISTS (SELECT 1 FROM oauth_tokens WHERE id=?)",
+        ).bind(now, h, id),
+      ]);
+      const userId = grant.results[0]?.userId;
+      if (!userId) return error("invalid_grant");
+      await track(env, "connect", userId, { tool: aiTool(client.clientName) });
     } else if (data.grant_type === "refresh_token") {
       if (!token(data.refresh_token)) return error("invalid_grant");
       const changed = await env.DB.prepare(

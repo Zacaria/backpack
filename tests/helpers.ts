@@ -24,6 +24,8 @@ export async function fixture(t: TestContext, extraEnv: Record<string, string> =
   }
   const env = {
     DB,
+    REGISTRATION_LIMITER: { limit: async () => ({ success: true }) },
+    AUTH_ATTEMPT_LIMITER: { limit: async () => ({ success: true }) },
     ...extraEnv,
     APP_ORIGIN: origin,
     AUTH_SECRET: "synthetic-test-secret-with-at-least-32-characters",
@@ -41,6 +43,7 @@ export async function fixture(t: TestContext, extraEnv: Record<string, string> =
         method,
         headers: {
           origin,
+          "CF-Connecting-IP": "192.0.2.1",
           ...(body === undefined ? {} : { "content-type": "application/json" }),
           ...(cookie ? { cookie } : {}),
           ...extra,

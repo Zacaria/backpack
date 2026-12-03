@@ -51,7 +51,7 @@ export async function track(
       blobs: [event, fields.detail ?? "", fields.tool ?? "", fields.outcome ?? "ok"],
       doubles: [1],
     });
-  } catch (e) {
-    console.error("analytics write failed", e);
+  } catch {
+    console.error("analytics write failed");
   }
 }

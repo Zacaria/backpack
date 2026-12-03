@@ -5,12 +5,15 @@ import { getUsage } from "./plans";
 const fortnight = 14 * 86400_000;
 const active = (status: string) => ["active", "trialing", "past_due"].includes(status);
 export const billingEnabled = (env: Env) => !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET);
-export function canCheckout(env: Env, email: string) {
+export function canCheckout(env: Env, user: { email: string; emailVerified: boolean }) {
   const testers = (env.PLUS_TESTERS ?? "")
     .split(",")
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
-  return billingEnabled(env) && (!testers.length || testers.includes(email.toLowerCase()));
+  return (
+    billingEnabled(env) &&
+    (!testers.length || (user.emailVerified === true && testers.includes(user.email.toLowerCase())))
+  );
 }
 export interface SubscriptionRow {
   userId: string;
@@ -42,12 +45,15 @@ const knownUser = async (db: D1Database, id: unknown) =>
   typeof id === "string" && !!(await db.prepare("SELECT 1 FROM user WHERE id=?").bind(id).first());
 export const subscriptionFor = (db: D1Database, userId: string) =>
   db.prepare("SELECT * FROM subscriptions WHERE userId=?").bind(userId).first<SubscriptionRow>();
-export async function billingUsage(env: Env, user: { id: string; email: string }) {
+export async function billingUsage(
+  env: Env,
+  user: { id: string; email: string; emailVerified: boolean },
+) {
   const row = await subscriptionFor(env.DB, user.id);
   return {
     ...(await getUsage(env.DB, user.id)),
     billing: {
-      enabled: canCheckout(env, user.email),
+      enabled: canCheckout(env, user),
       status: row?.status ?? null,
       currentPeriodEnd: row?.currentPeriodEnd ?? null,
       cancelAtPeriodEnd: row ? !!row.cancelAtPeriodEnd : null,
@@ -209,14 +215,14 @@ async function refundPaidInvoices(env: Env, subscriptionId: string, reason: stri
 const unavailable = () => new DomainError(404, "plus_unavailable", "Plus is not available yet.");
 export async function billingAction(
   env: Env,
-  user: { id: string; email: string },
+  user: { id: string; email: string; emailVerified: boolean },
   action: string,
   body: Record<string, unknown>,
 ) {
   if (!billingEnabled(env)) throw unavailable();
   const row = await subscriptionFor(env.DB, user.id);
   if (action === "checkout") {
-    if (!canCheckout(env, user.email)) throw unavailable();
+    if (!canCheckout(env, user)) throw unavailable();
     if (row && active(row.status))
       throw new DomainError(409, "already_plus", "You already have Plus.");
     const session = await stripe<{ url: string }>(

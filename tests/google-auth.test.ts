@@ -38,7 +38,11 @@ test("Google authorization accepts an OAuth consent callback path", async (t) =>
   const alt = await worker.fetch(
     new Request(`${alternate}/api/auth/sign-in/social`, {
       method: "POST",
-      headers: { origin: alternate, "content-type": "application/json" },
+      headers: {
+        origin: alternate,
+        "CF-Connecting-IP": "192.0.2.1",
+        "content-type": "application/json",
+      },
       body: JSON.stringify({ provider: "google", callbackURL }),
     }),
     f.env,

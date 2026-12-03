@@ -17,7 +17,7 @@ import {
 export async function handleApi(
   request: Request,
   env: Env,
-  user: { id: string; email: string; name: string } | null,
+  user: { id: string; email: string; name: string; emailVerified: boolean } | null,
 ) {
   try {
     if (!user) throw new DomainError(401, "unauthorized", "Please sign in.");
@@ -50,7 +50,7 @@ export async function handleApi(
       return Response.json(await updateSettings(env.DB, user.id, await objectBody(request)));
     if (path === "/api/oauth/request" && method === "GET") {
       const p = Object.fromEntries(url.searchParams),
-        client = await validateRequest(env, p, true);
+        client = await validateRequest(env, p);
       if (!client) throw new DomainError(400, "invalid_request", "Invalid authorization request.");
       return Response.json({ clientName: client.clientName, redirectUri: p.redirect_uri });
     }
@@ -75,9 +75,17 @@ export async function handleApi(
     }
     const conn = path.match(/^\/api\/connections\/([^/]+)$/);
     if (conn && method === "DELETE") {
-      await env.DB.prepare("DELETE FROM oauth_tokens WHERE userId=? AND clientId=?")
-        .bind(user.id, decodeURIComponent(conn[1]))
-        .run();
+      const clientId = decodeURIComponent(conn[1]);
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM oauth_codes WHERE userId=? AND clientId=?").bind(
+          user.id,
+          clientId,
+        ),
+        env.DB.prepare("DELETE FROM oauth_tokens WHERE userId=? AND clientId=?").bind(
+          user.id,
+          clientId,
+        ),
+      ]);
       return Response.json({ ok: true });
     }
     const match = path.match(/^\/api\/skills\/([^/]+)(?:\/versions(?:\/(\d+))?)?$/);
@@ -114,7 +122,7 @@ export async function handleApi(
         { error: "invalid_request", message: "Invalid request." },
         { status: 400 },
       );
-    console.error("API error", e);
+    console.error("API error");
     return Response.json(
       { error: "server_error", message: "The request could not be completed." },
       { status: 500 },

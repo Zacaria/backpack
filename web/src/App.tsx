@@ -28,6 +28,7 @@ import {
   api,
   ApiError,
   message,
+  oauthDecisionBody,
   relative,
   type Connection,
   type Settings,
@@ -1117,29 +1118,38 @@ function Authorize() {
   const consentParams = new URLSearchParams(location.search);
   consentParams.delete("error");
   const consentCallback = location.pathname + (consentParams.size ? `?${consentParams}` : "");
-  const [request, setRequest] = useState<{ clientName: string; redirectUri: string } | null>(null);
+  const [request, setRequest] = useState<{
+    clientName: string;
+    redirectUri: string;
+    search: string;
+    userId: string;
+  } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
+    setRequest(null);
     if (!user) return;
+    let active = true;
+    const search = location.search;
     setError("");
     api
-      .oauthRequest(location.search)
-      .then(setRequest)
-      .catch((e) => setError(message(e)));
+      .oauthRequest(search)
+      .then((result) => {
+        if (active) setRequest({ ...result, search, userId: user.id });
+      })
+      .catch((e) => {
+        if (active) setError(message(e));
+      });
+    return () => {
+      active = false;
+    };
   }, [user, location.search]);
   async function decide(decision: "approve" | "deny") {
-    const p = new URLSearchParams(location.search);
+    if (!request || request.search !== location.search || request.userId !== user?.id) return;
     setBusy(true);
     setError("");
     try {
-      const r = await api.oauthDecision(decision, {
-        client_id: p.get("client_id"),
-        redirect_uri: p.get("redirect_uri"),
-        code_challenge: p.get("code_challenge"),
-        state: p.get("state"),
-        resource: p.get("resource"),
-      });
+      const r = await api.oauthDecision(decision, oauthDecisionBody(request.search));
       window.location.href = r.redirect;
     } catch (e) {
       setError(message(e));
@@ -1169,7 +1179,7 @@ function Authorize() {
           <Card className="consent-card">
             <div className="eyebrow">Connection request</div>
             <ErrorLine error={error} />
-            {request && (
+            {request && request.search === location.search && request.userId === user.id && (
               <>
                 <h1>{request.clientName} wants to read and update your Bagaj skills.</h1>
                 <p className="muted">Signed in as {user.email}</p>
@@ -1184,7 +1194,8 @@ function Authorize() {
                 </div>
               </>
             )}
-            {!request && !error && <p>Loading request…</p>}
+            {(!request || request.search !== location.search || request.userId !== user.id) &&
+              !error && <p>Loading request…</p>}
           </Card>
         )}
       </div>

@@ -1,9 +1,32 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fixture } from "./helpers";
+import type { TestContext } from "node:test";
+
+async function billingFixture(t: TestContext, env: Record<string, string> = {}) {
+  const f = await fixture(t, env);
+  f.env.AUTH_ATTEMPT_LIMITER = { limit: async () => ({ success: true }) };
+  return {
+    ...f,
+    async account(email: string) {
+      const response = await f.call(
+        "/api/auth/sign-up/email",
+        "POST",
+        { email, password: "Synthetic-password-123", name: email },
+        undefined,
+        { "CF-Connecting-IP": "192.0.2.1" },
+      );
+      assert.equal(response.status, 200, await response.clone().text());
+      return response.headers
+        .getSetCookie()
+        .map((s) => s.split(";")[0])
+        .join("; ");
+    },
+  };
+}
 
 test("billing availability and checkout gating", async (t) => {
-  const f = await fixture(t);
+  const f = await billingFixture(t);
   const cookie = await f.account("billing@example.test");
   assert.deepEqual(await (await f.call("/api/plus")).json(), { available: false });
   assert.equal((await f.call("/api/billing/checkout", "POST", {}, cookie)).status, 404);
@@ -15,14 +38,73 @@ test("billing availability and checkout gating", async (t) => {
   assert.deepEqual(await (await f.call("/api/plus")).json(), { available: false });
 });
 
+test("restricted checkout requires a verified matching account", async (t) => {
+  const f = await billingFixture(t, {
+    STRIPE_SECRET_KEY: "sk_test_policy",
+    STRIPE_WEBHOOK_SECRET: "whsec_policy",
+    PLUS_TESTERS: " Billing@example.test ",
+  });
+  const cookie = await f.account("billing@example.test");
+  const original = globalThis.fetch;
+  let stripeCalls = 0;
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(
+      typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+    );
+    if (url.hostname !== "api.stripe.com") return original(input, init);
+    stripeCalls++;
+    if (url.pathname === "/v1/prices") return Response.json({ data: [{ id: "price_policy" }] });
+    if (url.pathname === "/v1/checkout/sessions")
+      return Response.json({ url: "https://checkout.stripe.test/policy" });
+    throw new Error(`Unexpected Stripe path ${url.pathname}`);
+  };
+  t.after(() => {
+    globalThis.fetch = original;
+  });
+  assert.equal(
+    ((await (await f.call("/api/usage", "GET", undefined, cookie)).json()) as any).billing.enabled,
+    false,
+  );
+  assert.equal((await f.call("/api/billing/checkout", "POST", {}, cookie)).status, 404);
+  assert.equal(stripeCalls, 0);
+  await f.DB.prepare("UPDATE user SET emailVerified=1 WHERE email=?")
+    .bind("billing@example.test")
+    .run();
+  assert.equal(
+    ((await (await f.call("/api/usage", "GET", undefined, cookie)).json()) as any).billing.enabled,
+    true,
+  );
+  assert.equal((await f.call("/api/billing/checkout", "POST", {}, cookie)).status, 200);
+  const before = stripeCalls;
+  f.env.PLUS_TESTERS = "other@example.test";
+  assert.equal(
+    ((await (await f.call("/api/usage", "GET", undefined, cookie)).json()) as any).billing.enabled,
+    false,
+  );
+  assert.equal((await f.call("/api/billing/checkout", "POST", {}, cookie)).status, 404);
+  assert.equal(stripeCalls, before);
+  await f.DB.prepare("UPDATE user SET emailVerified=0 WHERE email=?")
+    .bind("billing@example.test")
+    .run();
+  f.env.PLUS_TESTERS = " , , ";
+  assert.equal(
+    ((await (await f.call("/api/usage", "GET", undefined, cookie)).json()) as any).billing.enabled,
+    true,
+  );
+  assert.equal((await f.call("/api/billing/checkout", "POST", {}, cookie)).status, 200);
+});
+
 test("Stripe subscription lifecycle, checkout, sync, and withdrawal", async (t) => {
   const { createHmac } = await import("node:crypto");
-  const f = await fixture(t, {
+  const f = await billingFixture(t, {
     STRIPE_SECRET_KEY: "sk_test_lifecycle",
     STRIPE_WEBHOOK_SECRET: "whsec_synthetic",
     PLUS_TESTERS: "BILLING@example.test",
   });
   const cookie = await f.account("billing@example.test");
+  await f.DB.prepare("UPDATE user SET emailVerified=1 WHERE email=?")
+    .bind("billing@example.test")
+    .run();
   const other = await f.account("other@example.test");
   const user: any = await (await f.call("/api/me", "GET", undefined, cookie)).json();
   const now = Math.floor(Date.now() / 1000);
@@ -163,6 +245,11 @@ test("Stripe subscription lifecycle, checkout, sync, and withdrawal", async (t) 
       ).status,
       200,
     );
+  // Existing subscriptions remain manageable even after tester access is removed.
+  f.env.PLUS_TESTERS = "someone-else@example.test";
+  await f.DB.prepare("UPDATE user SET emailVerified=0 WHERE email=?")
+    .bind("billing@example.test")
+    .run();
   assert.equal((await f.call("/api/billing/cancel", "POST", {}, cookie)).status, 200);
   assert.equal(calls.at(-1)?.params.get("cancel_at_period_end"), "true");
   assert.equal((await f.call("/api/billing/resume", "POST", {}, cookie)).status, 200);
@@ -232,6 +319,10 @@ test("Stripe subscription lifecycle, checkout, sync, and withdrawal", async (t) 
     "free",
   );
   assert.equal((await f.call("/api/billing/withdraw", "POST", {}, cookie)).status, 409);
+  f.env.PLUS_TESTERS = "BILLING@example.test";
+  await f.DB.prepare("UPDATE user SET emailVerified=1 WHERE email=?")
+    .bind("billing@example.test")
+    .run();
   assert.equal((await f.call("/api/billing/checkout", "POST", {}, cookie)).status, 200);
   const nextCheckout = calls.filter((c) => c.path === "/v1/checkout/sessions").at(-1)!;
   assert.equal(nextCheckout.params.get("customer"), "cus_synthetic");
@@ -262,7 +353,7 @@ test("Stripe subscription lifecycle, checkout, sync, and withdrawal", async (t) 
 
 test("subscription identity ordering rejects stale events and delayed sync", async (t) => {
   const { createHmac } = await import("node:crypto");
-  const f = await fixture(t, {
+  const f = await billingFixture(t, {
     STRIPE_SECRET_KEY: "sk_test_order",
     STRIPE_WEBHOOK_SECRET: "whsec_order",
   });
@@ -390,7 +481,7 @@ test("subscription identity ordering rejects stale events and delayed sync", asy
 });
 
 test("price creation, origin enforcement, and sanitized Stripe errors", async (t) => {
-  const f = await fixture(t, {
+  const f = await billingFixture(t, {
     STRIPE_SECRET_KEY: "sk_test_price_branch",
     STRIPE_WEBHOOK_SECRET: "whsec_price",
   });
@@ -457,7 +548,7 @@ test("price creation, origin enforcement, and sanitized Stripe errors", async (t
 
 test("delayed sync cannot overwrite newer state of the same subscription", async (t) => {
   const { upsertSubscription, subscriptionFor } = await import("../worker/billing");
-  const f = await fixture(t, {
+  const f = await billingFixture(t, {
     STRIPE_SECRET_KEY: "sk_test_same",
     STRIPE_WEBHOOK_SECRET: "whsec_same",
   });
@@ -510,7 +601,7 @@ test("delayed sync cannot overwrite newer state of the same subscription", async
 
 test("shared Stripe account: foreign events are ignored and a duplicate subscription is refunded and cancelled", async (t) => {
   const { createHmac } = await import("node:crypto");
-  const f = await fixture(t, {
+  const f = await billingFixture(t, {
     STRIPE_SECRET_KEY: "sk_test_dup",
     STRIPE_WEBHOOK_SECRET: "whsec_dup",
   });

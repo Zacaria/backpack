@@ -38,9 +38,26 @@ export type OAuthBody = {
   client_id: string | null;
   redirect_uri: string | null;
   code_challenge: string | null;
+  response_type: string | null;
+  code_challenge_method: string | null;
   state: string | null;
-  resource: string | null;
+  resource?: string;
+  scope?: string;
 };
+export function oauthDecisionBody(search: string): OAuthBody {
+  const p = new URLSearchParams(search);
+  const values = Object.fromEntries(p);
+  return {
+    client_id: values.client_id ?? null,
+    redirect_uri: values.redirect_uri ?? null,
+    code_challenge: values.code_challenge ?? null,
+    response_type: values.response_type ?? null,
+    code_challenge_method: values.code_challenge_method ?? null,
+    state: values.state ?? null,
+    ...(p.has("resource") ? { resource: values.resource } : {}),
+    ...(p.has("scope") ? { scope: values.scope } : {}),
+  };
+}
 export class ApiError extends Error {
   constructor(
     message: string,
