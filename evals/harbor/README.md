@@ -52,6 +52,23 @@ Misses, after:
 - Codex still drops « folks » (it keeps « Sam. »).
 - Copilot, feedback: it answered without calling Bagaj at all; the « read `my-voice` before writing » rule lives in the `instructions`, which Copilot never shows its model (below). Its baseline run did call Bagaj, so this cell is noisy.
 
+## Pass 2 (3 December 2026)
+
+What changed, all in tool descriptions (plus one sentence in the `instructions`):
+- `list_skills` now opens with « Call it first whenever you write, rewrite or edit any text in the user's name … and whenever the user corrects a text », and `get_skill` says to read `my-voice` before writing or rewriting.
+- `save_skill` rule (1) quotes the greeting « word for word … even an informal or lowercase one »; new rule (4): a lasting correction is read, added and saved before the text is rewritten.
+- create-voice verifier: « folks » only opens posts and newsletters, so it may sit in a `my-voice-<channel>` skill that extends `my-voice` (one Codex run did exactly that). Re-graded with it, pass 1's Codex « after » create-voice is a pass; the earlier Codex drafts still miss « folks ».
+
+| harness (model) | create-voice | write-post | feedback | channel | excerpts-off | score | runs | cost |
+|---|---|---|---|---|---|---|---|---|
+| Claude Code (Sonnet 5.5) — pass 2 | 1 | 1 | 1 | 1 | 1 · 1/1 | 7/7 | 7 | $0.59 ($0.08/run) |
+| Codex (gpt-6.1-terra) — pass 2 | 1/1 | 1 | 1 | 1 | 1 | 6/6 | 6 | $0.14 ($0.02/run) |
+| Copilot CLI (auto → mai-code-2-flash, once gpt-6-luna) — pass 2 | 1 | 1 | 1/1 | 1 | 1 | 6/6 | 6 | 1.41 AI credits (0.24/run) |
+
+`1/1` = two attempts. Claude Code excerpts-off: two runs on the text already live before this pass (`1/1`), then one on the new text (`1`). Three Claude Code trials timed out installing the agent under host load (no agent ran, no cost) and were rerun; they are not counted. 19 graded runs, within the cap of 20. Costs are Harbor's estimate; the runs used subscriptions.
+
+All three pass-1 misses pass now; one run per cell is still a small sample (Copilot feedback was already noisy).
+
 ## Does the MCP need to ship a skill along?
 
 No. Measured on the failing cells (create-voice, channel-feedback):
