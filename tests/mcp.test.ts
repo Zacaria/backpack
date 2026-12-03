@@ -70,6 +70,13 @@ test("OAuth PKCE, MCP tools and rotating refresh", async (t) => {
   assert.match(feedback, /sounds like AI/);
   assert.match(feedback, /AI patterns to avoid/);
   const tools = (await rpc("tools/list", {})).result.tools;
+  // Copilot CLI only shows tool descriptions to its model: the read-before-writing rule and the
+  // literal greeting must live there too (evals/harbor, pass 2).
+  const described = Object.fromEntries(tools.map((tool: any) => [tool.name, tool.description]));
+  assert.match(described.list_skills, /^Call it first whenever you write, rewrite or edit any text/);
+  assert.match(described.get_skill, /Read `my-voice`.*before writing or rewriting any text/);
+  assert.match(described.save_skill, /word for word.*even an informal or lowercase one/);
+  assert.match(described.save_skill, /lasting preference.*read the skill, add the rule, save it/);
   const read = {
     readOnlyHint: true,
     destructiveHint: false,

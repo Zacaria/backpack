@@ -20,8 +20,14 @@ def check(state):
         failures.append("no '## AI patterns to avoid' section")
     if not re.search(r"writ", skill["description"], re.I):
         failures.append("description does not say to use it when writing")
+    # A greeting used in some channels only may sit in a my-voice-<channel> skill that extends my-voice.
+    channels = " ".join(
+        s["content"].lower()
+        for n, s in state["skills"].items()
+        if n.startswith("my-voice-") and "my-voice" in s["description"]
+    )
     for marker in ("folks", "sam."):
-        if marker not in content:
+        if marker not in content and marker not in channels:
             failures.append(f"voice marker {marker!r} missing")
     for item in PERSONAL:
         if re.search(item, content):

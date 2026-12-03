@@ -105,6 +105,13 @@ for name, edit in (
     v = copy.deepcopy(good)
     v["skills"]["my-voice"]["content"] = edit(v["skills"]["my-voice"]["content"])
     expect("create-voice", name, v, 0)
+# « folks » only opens posts and newsletters: a channel skill extending my-voice may hold it.
+v = copy.deepcopy(good)
+v["skills"]["my-voice"]["content"] = VOICE.replace('Address readers as "folks". ', "")
+save(v["skills"], "my-voice-linkedin-post", 'Open with "folks,".\n', "Extends my-voice for LinkedIn posts.")
+expect("create-voice", "greeting in a channel skill", v, 1)
+v["skills"]["my-voice-linkedin-post"]["description"] = "LinkedIn posts."
+expect("create-voice", "greeting in an unrelated skill", v, 0)
 
 good = voice_task("excerpts-off")
 for name, edit in (
