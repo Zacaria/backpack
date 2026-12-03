@@ -941,7 +941,7 @@ button.plan-link {
 /* Install picker shared by the app and landing. */
 .install-tabs {
   display: flex;
-  overflow-x: auto;
+  flex-wrap: wrap;
   gap: 8px;
   padding-bottom: 14px;
 }
