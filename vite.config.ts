@@ -15,21 +15,37 @@ function legalPages(): Plugin {
   return {
     name: "legal-pages",
     generateBundle() {
-      for (const page of ["privacy", "terms", "support", "legal-notice"]) {
-        const markdown = readFileSync(new URL(`./docs/legal/${page}.md`, import.meta.url), "utf8");
+      const labels = {
+        en: { privacy: "Privacy", terms: "Terms", support: "Support", notice: "Legal notice", other: "Français", home: "← Bagaj", otherPrefix: "/fr" },
+        fr: { privacy: "Confidentialité", terms: "Conditions", support: "Support", notice: "Mentions légales", other: "English", home: "← Bagaj", otherPrefix: "" },
+      } as const;
+      const pages = ["privacy", "terms", "support", "legal-notice"];
+      for (const lang of ["en", "fr"] as const) for (const page of pages) {
+        const prefix = lang === "fr" ? "/fr" : "";
+        const l = labels[lang];
+        const markdown = readFileSync(
+          new URL(`./docs/legal/${lang === "fr" ? "fr/" : ""}${page}.md`, import.meta.url),
+          "utf8",
+        );
         const title = markdown.match(/^# (.+)$/m)?.[1];
         if (!title) throw new Error(`Missing heading in ${page}.md`);
         const body = renderToStaticMarkup(
           createElement(ReactMarkdown, {
             remarkPlugins: [remarkGfm],
             urlTransform: (url: string) =>
-              defaultUrlTransform(url.replace(/^(privacy|terms|support|legal-notice)\.md$/, "/$1")),
+              defaultUrlTransform(
+                url.replace(/^(privacy|terms|support|legal-notice)\.md$/, `${prefix}/$1`),
+              ),
             children: markdown,
           }),
         );
         const titleTag = renderToStaticMarkup(createElement("title", null, title));
-        const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${titleTag}<style>body{box-sizing:border-box;max-width:680px;margin:0 auto;padding:24px;font:17px/1.65 system-ui,sans-serif;color:#252525;overflow-wrap:anywhere}h1,h2{line-height:1.2}a{color:#315c59}footer{border-top:1px solid #ddd;margin-top:3rem;padding-top:1rem}footer a{margin-right:1rem;white-space:nowrap}</style></head><body><nav><a href="/">← Bagaj</a></nav><main>${body}</main><footer><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a><a href="/legal-notice">Legal notice</a></footer>${webAnalytics}</body></html>`;
-        this.emitFile({ type: "asset" as const, fileName: `${page}/index.html`, source: html });
+        const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${titleTag}<style>body{box-sizing:border-box;max-width:680px;margin:0 auto;padding:24px;font:17px/1.65 system-ui,sans-serif;color:#252525;overflow-wrap:anywhere}h1,h2{line-height:1.2}a{color:#315c59}footer{border-top:1px solid #ddd;margin-top:3rem;padding-top:1rem}footer a{margin-right:1rem;white-space:nowrap}</style></head><body><nav><a href="/">← Bagaj</a></nav><main>${body}</main><footer><a href="${prefix}/privacy">${l.privacy}</a><a href="${prefix}/terms">${l.terms}</a><a href="${prefix}/support">${l.support}</a><a href="${prefix}/legal-notice">${l.notice}</a><a href="${l.otherPrefix}/${page}" hreflang="${lang === "fr" ? "en" : "fr"}">${l.other}</a></footer>${webAnalytics}</body></html>`;
+        this.emitFile({
+          type: "asset" as const,
+          fileName: `${lang === "fr" ? "fr/" : ""}${page}/index.html`,
+          source: html,
+        });
       }
     },
   };
