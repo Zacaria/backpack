@@ -121,7 +121,7 @@ Special categories (Art. 9: health, political opinions, religion and others): Ba
 | AI provider the user connects (Anthropic, OpenAI, Google) | Receives the skills the user's agent loads, at the user's request | Yes |
 | Google sign-in | Identity provider. Google sends name, email and profile picture, and learns that the user signs in to Bagaj | **No (L3)** |
 | "Sign in with ChatGPT" (access requested from OpenAI on 2 Dec) | Same as Google once live | Add when it ships |
-| Payment provider for Plus | Not chosen yet | Add when it ships (P6) |
+| Stripe (Plus checkout) | Receives the user's email and Bagaj account id when checkout opens; collects card and billing details itself; sends subscription events to Bagaj. Role (processor or independent controller) not settled | Yes, since 3 Dec 2026 (P6 done). Stripe's EU entity, transfer mechanism and DPA not checked: not stated in the page |
 
 **Verified in code.** `worker/index.ts` enables Google with account linking; `https://bagaj.io/api/auth-providers` returns `{"google":true}`; the `user` table has an `image` column and the `account` table has `accessToken`, `refreshToken` and `idToken` columns.
 
@@ -424,7 +424,9 @@ Controller: [legal name and address, see L1], trading as HaveSomeCode. Contact: 
 
 Usage measurement (since 2 December 2026, §4.1): purpose, know whether Bagaj is used and what to improve; legal basis, legitimate interest; data, visit counts and pseudonymous product events; recipient, Cloudflare (processor); retention, 3 months for events.
 
-Update this table when a payment provider, an email sender or "Sign in with ChatGPT" is added.
+Plus subscription (privacy page, 3 December 2026): purpose, sell and manage Plus; legal basis, contract (Art. 6(1)(b)); data, Stripe customer id, subscription id, status, period end, end-at-renewal flag, start date, withdrawal date (`subscriptions` table, `worker/migrations/0002_billing.sql`); recipient, Stripe; retention, until account deletion (the row is deleted with the user, `ON DELETE CASCADE`; nothing removes it when a subscription ends). Card data never reaches Bagaj. Google sign-in also stores the Google account id and the token columns of the `account` table, which Bagaj code never reads (checked by search in `worker/` and `web/src`). Whether those columns are filled and whether they are encrypted is not verified.
+
+Update this table when an email sender or "Sign in with ChatGPT" is added.
 
 ## Annex B. Draft breach procedure
 
