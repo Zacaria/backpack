@@ -62,7 +62,7 @@ Si nous modifions ces conditions, les limites du plan gratuit, les fonctions de 
 
 ## Litiges
 
-Écrivez d'abord à z@havesomecode.io. Nous répondons sous un mois. Si nous ne parvenons pas à régler le litige ensemble et que vous êtes consommateur, vous pouvez recourir gratuitement à un médiateur de la consommation : [MEDIATOR] (nom, adresse postale et site web).
+Écrivez d'abord à z@havesomecode.io. Nous répondons sous un mois.
 
 ## Contact
 

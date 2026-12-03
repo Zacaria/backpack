@@ -62,7 +62,7 @@ If we change these terms, the limits of the free plan, the features of Plus or i
 
 ## Disputes
 
-Write to z@havesomecode.io first. We answer within one month. If we cannot settle it together and you are a consumer, you can use a consumer mediator at no cost to you: [MEDIATOR] (name, postal address and website).
+Write to z@havesomecode.io first. We answer within one month.
 
 ## Contact
 
