@@ -308,7 +308,7 @@ export function Landing({
             {plans.map((original) => {
               const plan =
                 original.name === "Plus" && plusAvailable
-                  ? { ...original, action: { label: "Get Plus", href: "/settings#plan" } }
+                  ? { ...original, action: { label: "Upgrade", href: "/settings#plan" } }
                   : original;
               return (
                 <div key={plan.name} className={`price-card${plan.action.soon ? " soon" : ""}`}>
