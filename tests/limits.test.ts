@@ -53,7 +53,12 @@ test("skill count, deletion, usage and MCP limits", async (t) => {
     state: "test-state",
     resource: origin + "/mcp",
   };
-  const approved: any = await (await f.call("/api/oauth/approve", "POST", p, cookie)).json();
+  const { user } = (await (await f.call("/api/me", "GET", undefined, cookie)).json()) as {
+    user: { id: string };
+  };
+  const approved: any = await (
+    await f.call("/api/oauth/approve", "POST", { ...p, expectedUserId: user.id }, cookie)
+  ).json();
   const tokens: any = await (
     await f.call("/oauth/token", "POST", {
       grant_type: "authorization_code",

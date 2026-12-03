@@ -27,7 +27,15 @@ test("OAuth PKCE, MCP tools and rotating refresh", async (t) => {
   const auth = await f.call("/oauth/authorize?" + new URLSearchParams(p));
   assert.equal(auth.status, 302);
   assert.equal(new URL(auth.headers.get("location")!).pathname, "/authorize");
-  const approval = await f.call("/api/oauth/approve", "POST", p, cookie);
+  const { user } = (await (await f.call("/api/me", "GET", undefined, cookie)).json()) as {
+    user: { id: string };
+  };
+  const approval = await f.call(
+    "/api/oauth/approve",
+    "POST",
+    { ...p, expectedUserId: user.id },
+    cookie,
+  );
   assert.equal(approval.status, 200, await approval.clone().text());
   const approved: any = await approval.json();
   const code = new URL(approved.redirect).searchParams.get("code");

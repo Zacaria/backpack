@@ -32,7 +32,9 @@ test("product events: sign-up, AI tool connected, MCP calls and skill saves, pse
     state: "s",
     resource: origin + "/mcp",
   };
-  const approved: any = await (await f.call("/api/oauth/approve", "POST", p, cookie)).json();
+  const approved: any = await (
+    await f.call("/api/oauth/approve", "POST", { ...p, expectedUserId: user.id }, cookie)
+  ).json();
   const tokens: any = await (
     await f.call("/oauth/token", "POST", {
       grant_type: "authorization_code",

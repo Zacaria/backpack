@@ -7,6 +7,9 @@ import { fixture, origin } from "./helpers";
 test("authorization grant persists token and consumes code in one D1 batch", async (t) => {
   const f = await fixture(t);
   const cookie = await f.account("grant@example.com");
+  const { user } = (await (await f.call("/api/me", "GET", undefined, cookie)).json()) as {
+    user: { id: string };
+  };
   const reg = (await (
     await f.call("/oauth/register", "POST", {
       client_name: "Fixture",
@@ -23,7 +26,9 @@ test("authorization grant persists token and consumes code in one D1 batch", asy
     state: "state",
     resource: origin + "/mcp",
   };
-  const result = (await (await f.call("/api/oauth/approve", "POST", p, cookie)).json()) as {
+  const result = (await (
+    await f.call("/api/oauth/approve", "POST", { ...p, expectedUserId: user.id }, cookie)
+  ).json()) as {
     redirect: string;
   };
   const code = new URL(result.redirect).searchParams.get("code");
@@ -69,6 +74,9 @@ test("authorization grant persists token and consumes code in one D1 batch", asy
 test("inspected UI parameters are accepted by both decision endpoints", async (t) => {
   const f = await fixture(t);
   const cookie = await f.account("ui@example.com");
+  const { user } = (await (await f.call("/api/me", "GET", undefined, cookie)).json()) as {
+    user: { id: string };
+  };
   const reg = (await (
     await f.call("/oauth/register", "POST", {
       client_name: "Fixture",
@@ -87,15 +95,15 @@ test("inspected UI parameters are accepted by both decision endpoints", async (t
   };
   const search = "?" + new URLSearchParams(p);
   assert.equal((await f.call("/api/oauth/request" + search, "GET", undefined, cookie)).status, 200);
-  const payload = (web as any).oauthDecisionBody(search);
-  assert.deepEqual(payload, p);
+  const payload = web.oauthDecisionBody(search, user.id);
+  assert.deepEqual(payload, { ...p, expectedUserId: user.id });
   for (const decision of ["deny", "approve"]) {
     const response = await f.call("/api/oauth/" + decision, "POST", payload, cookie);
     assert.equal(response.status, 200, await response.clone().text());
   }
   const withoutScope = new URLSearchParams(search);
   withoutScope.delete("scope");
-  const noScope = (web as any).oauthDecisionBody("?" + withoutScope);
+  const noScope = web.oauthDecisionBody("?" + withoutScope, user.id);
   assert.equal("scope" in noScope, false);
   assert.equal((await f.call("/api/oauth/approve", "POST", noScope, cookie)).status, 200);
 });

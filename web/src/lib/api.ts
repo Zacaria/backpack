@@ -35,6 +35,7 @@ export type Connection = {
   lastUsedAt: number | null;
 };
 export type OAuthBody = {
+  expectedUserId: string;
   client_id: string | null;
   redirect_uri: string | null;
   code_challenge: string | null;
@@ -44,10 +45,11 @@ export type OAuthBody = {
   resource?: string;
   scope?: string;
 };
-export function oauthDecisionBody(search: string): OAuthBody {
+export function oauthDecisionBody(search: string, expectedUserId: string): OAuthBody {
   const p = new URLSearchParams(search);
   const values = Object.fromEntries(p);
   return {
+    expectedUserId,
     client_id: values.client_id ?? null,
     redirect_uri: values.redirect_uri ?? null,
     code_challenge: values.code_challenge ?? null,

@@ -1149,7 +1149,10 @@ function Authorize() {
     setBusy(true);
     setError("");
     try {
-      const r = await api.oauthDecision(decision, oauthDecisionBody(request.search));
+      const r = await api.oauthDecision(
+        decision,
+        oauthDecisionBody(request.search, request.userId),
+      );
       window.location.href = r.redirect;
     } catch (e) {
       setError(message(e));

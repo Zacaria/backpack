@@ -55,12 +55,14 @@ export async function handleApi(
       return Response.json({ clientName: client.clientName, redirectUri: p.redirect_uri });
     }
     if ((path === "/api/oauth/approve" || path === "/api/oauth/deny") && method === "POST") {
-      const redirect = await consent(
-        env,
-        user.id,
-        await objectBody(request),
-        path.endsWith("/approve"),
-      );
+      const { expectedUserId, ...params } = await objectBody(request);
+      if (typeof expectedUserId !== "string" || !expectedUserId || expectedUserId !== user.id)
+        throw new DomainError(
+          409,
+          "account_changed",
+          "Your signed-in account may have changed. Reload this page and review the connection request before continuing.",
+        );
+      const redirect = await consent(env, user.id, params, path.endsWith("/approve"));
       if (!redirect)
         throw new DomainError(400, "invalid_request", "Invalid authorization request.");
       return Response.json({ redirect });

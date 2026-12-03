@@ -68,8 +68,8 @@ Saving: identical text → no new version (`changed: false`). Otherwise version 
 | GET | `/api/settings` | | `{ updateMode, excerpts }` |
 | PUT | `/api/settings` | `{ updateMode?, excerpts? }` | `{ updateMode, excerpts }` |
 | GET | `/api/oauth/request?<authorize params>` | | `{ clientName, redirectUri }` or 400 `{ error }` |
-| POST | `/api/oauth/approve` | `{ client_id, redirect_uri, code_challenge, state, resource }` | `{ redirect }` (URL with `code`, `state`, `iss`) |
-| POST | `/api/oauth/deny` | same | `{ redirect }` (URL with `error=access_denied`, `state`, `iss`) |
+| POST | `/api/oauth/approve` | Inspected authorize parameters plus `expectedUserId` from the account shown on screen | `{ redirect }` with `code`, `state`, `iss`; 409 if the displayed account is missing or does not match the session |
+| POST | `/api/oauth/deny` | Same as approve | `{ redirect }` with `error=access_denied`, `state`, `iss`; same 409 check |
 | GET | `/api/connections` | | `{ connections: [{ clientId, clientName, connectedAt, lastUsedAt }] }` |
 | DELETE | `/api/connections/:clientId` | | `{ ok: true }` (revokes all tokens of that client for this user) |
 
