@@ -7,7 +7,7 @@
 #   claude-code  ~/.claude/.credentials.json (subscription OAuth token)
 #   codex        ~/.codex/auth.json (ChatGPT login)
 #   copilot-cli  gh auth token (GitHub account with Copilot)
-#   gemini-cli   ~/.gemini/oauth_creds.json or GEMINI_API_KEY
+#   gemini-cli   GEMINI_API_KEY, else the key `gemini` saved in the keyring (needs the desktop session bus)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 agent=$1 job=$2
@@ -32,7 +32,13 @@ case "$agent" in
     [ -n "${MODEL:-}" ] && extra=(-m "$MODEL")
     ;;
   gemini-cli)
-    [ -n "${MODEL:-}" ] && extra=(-m "$MODEL")
+    # API key saved by `gemini` (« Use Gemini API Key ») in the desktop keyring; Google login no longer works for individuals.
+    if [ -z "${GEMINI_API_KEY:-}" ]; then
+      GEMINI_API_KEY=$(secret-tool lookup service gemini-cli-api-key account default-api-key |
+        python3 -I -c 'import json,sys;print(json.load(sys.stdin)["token"]["accessToken"])')
+    fi
+    export GEMINI_API_KEY
+    extra=(-m "${MODEL:-gemini/gemini-3.8-flash}")
     ;;
 esac
 # SKILL=<dir>: also install that skill in the harness (the « skill shipped with the plugin » carrier).
