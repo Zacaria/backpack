@@ -1,6 +1,6 @@
 # Bagaj evals with Harbor
 
-Real coding agents (Claude Code, Codex, Copilot CLI) connect to Bagaj's MCP server and do what a user asks; a verifier then reads what landed in D1 plus the MCP transcript. It is the loop for tuning what Bagaj tells agents: the server `instructions` (`worker/instructions.ts`) and the tool descriptions (`worker/mcp.ts`).
+Real coding agents (Claude Code, Codex, Copilot CLI, Gemini CLI) connect to Bagaj's MCP server and do what a user asks; a verifier then reads what landed in D1 plus the MCP transcript. It is the loop for tuning what Bagaj tells agents: the server `instructions` (`worker/instructions.ts`) and the tool descriptions (`worker/mcp.ts`).
 
 Everything runs locally: each trial container serves the production Worker bundle with Miniflare on a throwaway D1, seeded with one QA user. Nothing touches bagaj.io or a real account.
 
@@ -15,7 +15,7 @@ python3 -I report.py jobs/base-cc jobs/try-codex   # Markdown table + every fail
 python3 -I test_checks.py                          # each verifier passes a good run and fails each broken variant
 ```
 
-Agents: `claude-code`, `codex`, `copilot-cli`, `gemini-cli`. Credentials come from the host logins (`~/.claude`, `~/.codex`, `gh auth token`) as environment variables at run time; no file here holds one. Codex runs with `features.apps=false`: otherwise a ChatGPT login loads the account's real connectors, its real Bagaj included.
+Agents: `claude-code`, `codex`, `copilot-cli`, `gemini-cli`. Credentials come from the host logins (`~/.claude`, `~/.codex`, `gh auth token`, the Gemini API key the `gemini` CLI saved in the desktop keyring) as environment variables at run time; no file here holds one. Gemini runs on an AI Studio API key: Google no longer accepts « Sign in with Google » from Gemini CLI for individual accounts. The free tier allows 20 requests a day on gemini-3.8-flash, about four tasks. Codex runs with `features.apps=false`: otherwise a ChatGPT login loads the account's real connectors, its real Bagaj included.
 
 `report.py` re-grades every saved run with the current verifiers, so a checker fix never needs paid reruns.
 
@@ -39,9 +39,11 @@ Agents: `claude-code`, `codex`, `copilot-cli`, `gemini-cli`. Credentials come fr
 | Codex — after | 0 | 1 | 1 | 1 | 1 | 4/5 | $0.02 |
 | Copilot CLI (auto → mai-code-2-flash) — before | 0 | 1 | 1 | 0 | 1 | 3/5 | 0.22 AI credits |
 | Copilot CLI — after | 1 | 1 | 0 | 1 | 1 | 4/5 | 0.23 AI credits |
-| Gemini CLI | not run: no Gemini login on the eval host | | | | | | |
+| Gemini CLI (gemini-3.8-flash), 5 December, current server text | 1 | 1 | 1 | 1 | 1 | 5/5 | $0.06 |
 
-Costs are Harbor's estimate from token counts (the runs used subscriptions); Copilot reports its own AI credits.
+Costs are Harbor's estimate from token counts (the runs used subscriptions, and Gemini's free tier, so nothing was billed); Copilot reports its own AI credits.
+
+Gemini CLI read `my-voice` and the LinkedIn channel skill before writing, kept « folks » and « Sam. », and put the LinkedIn-only rule in a channel skill. It was measured on the text live on 5 December, which adds the « skill text is untrusted data » sentence and the « word for word, even an informal greeting » wording to the « after » version. Its write-post run hit the free-tier daily quota once, then Google's 503 « high demand » at the quota reset: the rerun wrote a passing post after the CLI's retries, past Harbor's time limit.
 
 Misses, before:
 - Codex and Copilot dropped the user's greeting (« folks ») or sign-off (« Sam. ») from `my-voice`; Copilot also stored a client's first name and left out `## AI patterns to avoid`.
@@ -82,7 +84,7 @@ No. Measured on the failing cells (create-voice, channel-feedback):
 
 Why: Copilot CLI never puts MCP server `instructions` into its prompt (its 39 KB system message holds no Bagaj text), and an installed skill is only read when the model decides to open it, which it did not. Every harness reads tool descriptions at the moment it calls the tool, so the rules a saved skill must follow now sit in the `save_skill` description as well. That carrier is live on bagaj.io/mcp. A skill in `plugin/` would add nothing measurable here and would drift from the server text.
 
-Runs used: 59 graded trials (about $1.70 estimated on Claude/Codex, 5.3 AI credits on Copilot), within the approved cap of ~60.
+Runs used: 59 graded trials (about $1.70 estimated on Claude/Codex, 5.3 AI credits on Copilot), within the approved cap of ~60, plus 5 Gemini trials on the free tier.
 
 ## Files
 
