@@ -28,6 +28,12 @@ Stack is Node / React
 11. **ChatGPT:** stage 1 gives the full experience on Claude and the CLIs. Backpack is also published as a ChatGPT plugin as soon as possible, because a published plugin works on every ChatGPT plan, while private custom connectors are limited by plan. Until it is approved, ChatGPT users can update skills in the Backpack web UI.
 12. **Public name: Bagaj, at bagaj.io.** The name carries the promise (what you know goes with you), not the format, so it survives a rename of « skills » by the platforms. « Bagage » in French also means the know-how you carry. « Backpack » stays only as the repo's internal name. Domain bought at Gandi (registrar) on 2 December 2026, DNS on Cloudflare Free.
 13. **Plans.** Free for personal use: 25 skills and 150,000 characters. Plus at €4/month: 100 skills and 1,000,000 characters. Business: « Let's talk », under a separate agreement. Only the current version of each skill counts; history is free. The voice is only the first use case: a user who really adopts Bagaj is expected to hold about 10 skills.
+14. **Open source + hosted offer (8 December 2026).** The code is published under AGPL-3.0; anyone may self-host it. bagaj.io remains the hosted offer. A commercial licence is sold to companies that do not want the AGPL obligations. Contributions require a contributor agreement so dual licensing stays possible.
+
+## Roadmap (not validated, no work started)
+
+- **Open core for Business:** team features (shared brand voice, SSO, admin) in an `ee/` folder under a commercial licence, built when a real team asks for them.
+- **Company brain (idea):** team memory (facts, decisions, clients) next to team skills, using Hindsight (MIT, needs a Postgres server, so Railway rather than Workers). Bagaj holds *how we write and work*; Hindsight would hold *what the company knows*.
 
 ## Platform facts (checked 2 December 2026)
 
