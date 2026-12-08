@@ -21,12 +21,53 @@ npm run dev               # Vite UI on :5173, proxies the API to :8787
 npm test && npm run typecheck
 ```
 
-## Deploy
+## Self-host
 
-Needs a Cloudflare token with Workers Scripts Write, D1 Write and Account Settings Read (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`).
+Bagaj runs on one Cloudflare Worker with a D1 database. The free Workers plan is enough to start.
 
-```sh
-npm run deploy            # build, apply D1 migrations, wrangler deploy
-```
+1. Install Node.js 22.12 or later, then get the code:
 
-`AUTH_SECRET` is a Worker secret (`wrangler secret put AUTH_SECRET`). Optional Worker secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` enable Google sign-in when both are set; register `/api/auth/callback/google` on each served origin with Google.
+   ```sh
+   git clone https://github.com/Zacaria/backpack.git bagaj && cd bagaj
+   npm install
+   npx wrangler login
+   ```
+
+2. Create the database and copy the `database_id` it prints into `wrangler.jsonc` (`d1_databases[0].database_id`):
+
+   ```sh
+   npx wrangler d1 create bagaj
+   ```
+
+3. Edit `wrangler.jsonc` for your address:
+   - `name`: your Worker name.
+   - `routes`: your own domain (it must be a zone on your Cloudflare account), or delete the line to serve from `https://<name>.<your-subdomain>.workers.dev`.
+   - `vars.APP_ORIGIN`: the exact address people will open, without a trailing slash. Delete `vars.ALT_ORIGINS`.
+
+4. Remove the Cloudflare Web Analytics tag from `index.html` and `vite.config.ts` (it reports to bagaj.io's analytics), or put your own beacon token in both.
+
+5. Set the session secret, then deploy:
+
+   ```sh
+   openssl rand -base64 48 | npx wrangler secret put AUTH_SECRET
+   npm run deploy            # build, apply D1 migrations, wrangler deploy
+   ```
+
+Open your `APP_ORIGIN`, create an account, and add `<APP_ORIGIN>/mcp` as a connector in Claude, ChatGPT or Gemini.
+
+Optional Worker secrets:
+
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` enable Google sign-in when both are set. Register `<APP_ORIGIN>/api/auth/callback/google` as a redirect URI with Google.
+- `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` enable the paid Plus plan. Without them every account is on the free plan; its limits are in `worker/plans.ts`.
+
+To deploy from CI instead of `wrangler login`, use a Cloudflare token with Workers Scripts Write, D1 Write and Account Settings Read (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`).
+
+## Licence
+
+Copyright (C) 2026 HAVESOMECODE.
+
+Bagaj is free software under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). If you run a modified version for other people over a network, you must offer them its source code.
+
+A commercial licence without the AGPL obligations is available for companies: write to z@havesomecode.io.
+
+Contributions are welcome under the contributor agreement in [`CONTRIBUTING.md`](CONTRIBUTING.md).

@@ -16,8 +16,8 @@ function legalPages(): Plugin {
     name: "legal-pages",
     generateBundle() {
       const labels = {
-        en: { privacy: "Privacy", terms: "Terms", support: "Support", notice: "Legal notice", other: "Français", home: "← Bagaj", otherPrefix: "/fr" },
-        fr: { privacy: "Confidentialité", terms: "Conditions", support: "Support", notice: "Mentions légales", other: "English", home: "← Bagaj", otherPrefix: "" },
+        en: { privacy: "Privacy", terms: "Terms", support: "Support", notice: "Legal notice", source: "Source code", other: "Français", home: "← Bagaj", otherPrefix: "/fr" },
+        fr: { privacy: "Confidentialité", terms: "Conditions", support: "Support", notice: "Mentions légales", source: "Code source", other: "English", home: "← Bagaj", otherPrefix: "" },
       } as const;
       const pages = ["privacy", "terms", "support", "legal-notice"];
       for (const lang of ["en", "fr"] as const) for (const page of pages) {
@@ -40,7 +40,7 @@ function legalPages(): Plugin {
           }),
         );
         const titleTag = renderToStaticMarkup(createElement("title", null, title));
-        const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${titleTag}<style>body{box-sizing:border-box;max-width:680px;margin:0 auto;padding:24px;font:17px/1.65 system-ui,sans-serif;color:#252525;overflow-wrap:anywhere}h1,h2{line-height:1.2}a{color:#315c59}footer{border-top:1px solid #ddd;margin-top:3rem;padding-top:1rem}footer a{margin-right:1rem;white-space:nowrap}</style></head><body><nav><a href="/">← Bagaj</a></nav><main>${body}</main><footer><a href="${prefix}/privacy">${l.privacy}</a><a href="${prefix}/terms">${l.terms}</a><a href="${prefix}/support">${l.support}</a><a href="${prefix}/legal-notice">${l.notice}</a><a href="${l.otherPrefix}/${page}" hreflang="${lang === "fr" ? "en" : "fr"}">${l.other}</a></footer>${webAnalytics}</body></html>`;
+        const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${titleTag}<style>body{box-sizing:border-box;max-width:680px;margin:0 auto;padding:24px;font:17px/1.65 system-ui,sans-serif;color:#252525;overflow-wrap:anywhere}h1,h2{line-height:1.2}a{color:#315c59}footer{border-top:1px solid #ddd;margin-top:3rem;padding-top:1rem}footer a{margin-right:1rem;white-space:nowrap}</style></head><body><nav><a href="/">← Bagaj</a></nav><main>${body}</main><footer><a href="${prefix}/privacy">${l.privacy}</a><a href="${prefix}/terms">${l.terms}</a><a href="${prefix}/support">${l.support}</a><a href="${prefix}/legal-notice">${l.notice}</a><a href="https://github.com/Zacaria/backpack">${l.source}</a><a href="${l.otherPrefix}/${page}" hreflang="${lang === "fr" ? "en" : "fr"}">${l.other}</a></footer>${webAnalytics}</body></html>`;
         this.emitFile({
           type: "asset" as const,
           fileName: `${lang === "fr" ? "fr/" : ""}${page}/index.html`,

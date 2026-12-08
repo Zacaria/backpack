@@ -1,6 +1,9 @@
 {
   "name": "backpack",
   "private": true,
+  "license": "AGPL-3.0-only",
+  "author": "HAVESOMECODE <z@havesomecode.io>",
+  "repository": "github:Zacaria/backpack",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
@@ -10,10 +13,10 @@
     "build": "vite build && node scripts/check-legal.mjs",
     "test": "node --import tsx --test --test-force-exit tests/*.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "db:migrate:local": "wrangler d1 migrations apply backpack --local",
-    "db:migrate:remote": "wrangler d1 migrations apply backpack --remote",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "worker:dev": "npm run build && wrangler dev",
-    "deploy": "npm run build && wrangler d1 migrations apply backpack --remote && wrangler deploy",
+    "deploy": "npm run build && wrangler d1 migrations apply DB --remote && wrangler deploy",
     "format": "prettier --write worker tests web index.html vite.config.ts",
     "kpis": "node scripts/kpis.mjs",
     "plugin:zip": "node scripts/build-plugin.mjs"
