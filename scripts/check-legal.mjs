@@ -15,7 +15,7 @@ for (const lang of ["en", "fr"]) {
     assert.ok(html.includes(`<h1>${escaped}</h1>`), `Missing heading in ${out}`);
     assert.ok(html.includes(`<html lang="${lang}">`), `Wrong language in ${out}`);
     assert.doesNotMatch(html, /href=["'][^"']*\.md(?:[?#][^"']*)?["']/i);
-    assert.ok(html.includes('href="https://github.com/Zacaria/backpack"'), `Missing source code link in ${out}`);
+    assert.ok(html.includes('href="https://github.com/Zacaria/bagaj"'), `Missing source code link in ${out}`);
     count += 1;
   }
 }

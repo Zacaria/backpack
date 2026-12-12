@@ -28,7 +28,7 @@ Bagaj runs on one Cloudflare Worker with a D1 database. The free Workers plan is
 1. Install Node.js 22.12 or later, then get the code:
 
    ```sh
-   git clone https://github.com/Zacaria/backpack.git bagaj && cd bagaj
+   git clone https://github.com/Zacaria/bagaj.git && cd bagaj
    npm install
    npx wrangler login
    ```

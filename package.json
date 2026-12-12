@@ -1,9 +1,9 @@
 {
-  "name": "backpack",
+  "name": "bagaj",
   "private": true,
   "license": "AGPL-3.0-only",
   "author": "HAVESOMECODE <z@havesomecode.io>",
-  "repository": "github:Zacaria/backpack",
+  "repository": "github:Zacaria/bagaj",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"

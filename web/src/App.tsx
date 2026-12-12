@@ -269,7 +269,7 @@ function LegalFooter() {
       <a href="/terms">Terms</a>
       <a href="/support">Support</a>
       <a href="/legal-notice">Legal notice</a>
-      <a href="https://github.com/Zacaria/backpack">Source code</a>
+      <a href="https://github.com/Zacaria/bagaj">Source code</a>
     </footer>
   );
 }
